@@ -1,6 +1,6 @@
 # 03: Architecture
 
-> **Phase:** 3, Architecture design · **Status:** Draft, in progress · **Last updated:** 2026-11-12
+> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12) · **Last updated:** 2026-11-12
 > Builds on [02-requirements.md](02-requirements.md). Each significant decision is recorded as an ADR in [adr/](adr/).
 
 ## Conventions

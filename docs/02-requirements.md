@@ -1,13 +1,13 @@
 # 02: Requirements
 
-> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) · **Last updated:** 2026-11-12
+> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn) · **Last updated:** 2026-11-12
 > Builds on [01-vision.md](01-vision.md).
 
 ## Conventions
 
 - **FR-n** is a functional requirement: what the system does. **NFR-n** is a non-functional requirement: how well it does it.
 - Most FRs are user stories with acceptance criteria, written as *Given / When / Then*.
-- **Release** says when a requirement ships: `v0.1` (guest mode), `v0.2` (accounts) or `v0.3` (power tools).
+- **Release** says when a requirement ships: `v0.1` (guest mode) or `v0.2` (power tools).
 - IDs never change and are never reused. A dropped requirement is marked **Withdrawn**, not deleted.
 - Every number carries a **source tag**:
 
@@ -23,15 +23,14 @@
 
 | Term | Meaning |
 | --- | --- |
-| **Visitor** | Anyone using Hookbox without an account (a guest) |
-| **User** | A person with a Hookbox account (v0.2) |
-| **Bin** | An inbox with one capture URL. A visitor has exactly one **guest bin**; a user can have several named bins |
+| **Visitor** | Anyone using Hookbox. There are no accounts, so every visitor is a guest |
+| **Bin** | An inbox with one capture URL. A visitor has exactly one bin, also called the **guest bin** |
 | **Capture URL** | The public, unguessable URL a sender calls: `https://<host>/h/<capture-token>/<optional/sub/path>` |
 | **Capture token** | The random part of the capture URL. It only allows *sending* requests into the bin |
 | **View token** | A separate secret, held by the visitor's browser, that allows *reading* the bin. Never part of the capture URL |
 | **Captured request** | One stored copy of an HTTP request received on a capture URL |
 | **Sender** | Any external system calling a capture URL (GitHub, Stripe, `curl`…) |
-| **Activity** | A request arriving at a bin, or its owner opening the bin's page |
+| **Activity** | A request arriving at a bin, or its visitor opening the bin's page |
 
 ---
 
@@ -96,7 +95,7 @@
 
 - Given the bin page is open, when a request is captured, then it appears within the freshness target (NFR-2) without a manual refresh.
 - A new request is marked **unread** (distinct background and an unread badge) until it is opened.
-- For visitors, read/unread state is kept in the browser.
+- Read/unread state is kept in the browser.
 
 **FR-10: Sort**
 
@@ -180,68 +179,25 @@
 
 - The page follows the system light/dark preference, with a manual toggle.
 
-### Accounts · v0.2
+<a id="accounts--v02"></a>
 
-> Exact numbers in this section are `TBD` and will be decided just before v0.2.
+### Accounts · withdrawn
 
-**FR-23: Sign up**
+> Accounts were planned for v0.2 and were **withdrawn** on 2026-11-12 ([ADR-0015](adr/0015-guest-only-no-accounts.md)). The IDs stay reserved and are never reused.
 
-- Given a new email, when I sign up, then I must verify the email before I can sign in.
-- Passwords are at least **12** characters (`decided`).
-- Sign-up responses don't reveal whether an email already has an account (prevents account enumeration).
+| ID | Was | Status |
+| --- | --- | --- |
+| FR-23 | Sign up | Withdrawn |
+| FR-24 | Sign in and sign out | Withdrawn |
+| FR-25 | Reset password | Withdrawn |
+| FR-26 | Delete account | Withdrawn |
+| FR-27 | Manage bins | Withdrawn |
+| FR-28 | Delete a bin | Withdrawn |
+| FR-29 | Rotate a capture URL | Withdrawn. Replacing a guest bin's URL is covered by FR-3 |
+| FR-30 | Retention, pins and quota | Withdrawn |
+| FR-33 | Keep the guest bin on sign-up | Withdrawn |
 
-**FR-24: Sign in and sign out**
-
-- Given wrong credentials, then I get one generic error ("email or password is incorrect").
-- Repeated failed sign-ins are slowed down or blocked (brute-force protection).
-- When I sign out, my session ends on that browser.
-
-**FR-25: Reset password**
-
-- I can reset a forgotten password through a link sent by email. The response is the same whether or not the email exists.
-
-**FR-26: Delete account**
-
-- Deleting my account permanently deletes all my bins and captured requests.
-
-**FR-27: Manage bins**
-*As a user, I want several named bins, so that I can keep different integrations apart.*
-
-- I can create bins up to the **bins-per-account limit** ([limits](#limits)). One more is refused with a clear message.
-- Each bin has a title, an optional description and a retention setting. I can edit them.
-- My bin list shows each bin's title, capture URL, number of stored requests and time of the latest request.
-- Creating a bin is retry-safe, as in FR-1.
-
-**FR-33: Keep the guest bin on sign-up**
-*As a visitor who signs up, I want my guest bin to become my first account bin, so that the sender I already configured keeps working.*
-
-- Given I sign up in a browser that has a guest bin, then **once I verify my email**, that bin becomes my account's first bin: same capture URL, same captured requests. Until then it stays a guest bin, with guest timers.
-- From then on, account rules apply to it (retention, quota). The guest idle timeout and 7-day maximum no longer apply.
-- Only the browser holding the bin's view token can bring it into an account. A guest bin can belong to at most one account.
-- Given I **sign in** to an existing account in a browser that has a guest bin, and the account is below its bin limit, then I'm offered a choice: add the bin to my account or keep it as a guest bin. The offer warns if adding it would push older requests out of my quota.
-- Given the account is already at its bin limit, then the guest bin stays a guest bin.
-- A guest bin that isn't added stays in the browser. After signing out, I still see it until it expires.
-
-**FR-28: Delete a bin**
-
-- Deleting a bin asks for confirmation, then permanently deletes the bin and all its requests (cascade). Its capture URL replies `404`.
-
-**FR-29: Rotate a capture URL**
-
-- I can replace a bin's capture URL. The bin, its settings and its history stay. The old URL replies `404`.
-
-**FR-30: Retention, pins and quota**
-
-- Each bin's retention setting decides how long its requests are kept, chosen from the **retention options** ([limits](#limits)).
-- I can **pin** requests, up to the **pin storage limit** ([limits](#limits)). A pinned request is kept regardless of retention and quota.
-- My account has a **storage quota** for unpinned requests ([limits](#limits)). When it is full, the **oldest unpinned** request is removed to make room, so capturing never stops.
-- Pinned requests **don't count toward the quota**. They have their own pin limit, so eviction always has an unpinned request to remove (`decided`).
-- Given the pin limit is reached, when I try to pin another request, then it is refused with a clear message ("pin storage full, unpin something first"). The page shows how much pin storage is used.
-- When I unpin a request, normal retention and eviction apply to it again. The page warns me if it may be removed soon.
-- Changing a bin's retention applies to requests captured after the change. Earlier requests keep their original expiry.
-- Read/unread state is kept on the server, so it's the same on every device.
-
-### Power tools · v0.3
+### Power tools · v0.2
 
 **FR-31: Custom response**
 *As a developer, I want to choose the status code, headers and body a bin replies with, so that I can test how a sender handles failures and retries.*
@@ -265,7 +221,7 @@
 | **NFR-4** | Availability | Capture endpoint: **99.5%** successful responses per calendar month (error budget ≈ 3.6 h). The web page: best effort | `decided` |
 | **NFR-5** | Durability | If Hookbox replies `200` to a capture, that request **will** appear. No silent loss | `decided` |
 | **NFR-6** | Limits | See the [limits table](#limits) | — |
-| **NFR-7** | Isolation | Nobody can read or change a bin without its view token (guests) or ownership (users). A bin the caller can't access replies `404`, not `403`, so its existence isn't revealed | `decided` |
+| **NFR-7** | Isolation | Nobody can read or change a bin without its view token. A bin the caller can't access replies `404`, not `403`, so its existence isn't revealed | `decided` |
 | **NFR-8** | Transport and storage | HTTPS only. All stored data encrypted at rest | `decided` |
 | **NFR-9** | Privacy | Captured headers and bodies are **never written to application logs** | `decided` |
 | **NFR-10** | Abuse | Every public endpoint is rate-limited. A global ceiling on capture traffic protects the budget, even against many bins or IPs at once | `decided` |
@@ -291,10 +247,6 @@ This table is the single home for every limit. Requirements refer to limits by n
 | Guest bins created per IP | 10 per hour | `decided` |
 | Guest idle timeout | 24 hours without activity | `decided` |
 | Guest maximum lifetime | 7 days after creation | `decided` |
-| Bins-per-account limit | 5 | `decided` |
-| Storage quota (unpinned requests) | 10 MB per account, oldest unpinned removed first | `decided` |
-| Pin storage limit | 10 MB per account, separate from the quota (so at most 20 MB per account in total) | `decided` |
-| Retention options | 1 day / 7 days / 30 days, default 7 days | `decided` |
 
 ---
 
@@ -330,7 +282,7 @@ This table is the single home for every limit. Requirements refer to limits by n
 - Senders deliver over HTTPS and treat `2xx` as success.
 - Almost all webhook bodies are below the maximum body size. Typical ones are 1–50 KB.
 - Visitors accept that guest data is temporary.
-- v0.2 has **no backups**: losing account data in a disaster is an accepted risk until backups are reconsidered (open question 5).
+- There are **no backups**: all data is temporary by design, so losing it in a disaster is an accepted risk.
 
 ## Open questions
 
@@ -338,12 +290,12 @@ This table is the single home for every limit. Requirements refer to limits by n
 | --- | --- | --- |
 | 1 | ~~Should guest bins also have an absolute maximum lifetime?~~ **Decided:** yes. Requests and page visits both count as activity (FR-4, [limits](#limits)) | Phase 2 |
 | 2 | ~~Is 24 hours the right guest idle window?~~ **Decided:** yes (FR-4, [limits](#limits)) | Phase 2 |
-| 3 | ~~When a visitor signs up, does their guest bin carry over into the new account?~~ **Decided:** yes, it becomes the first account bin (FR-33) | Phase 2 |
-| 4 | Account quota size and unit (requests or MB, per account or per bin), pin limit, and retention options | Before v0.2 |
-| 5 | Are backups needed once accounts keep data long-term? v0.2 ships without them (see Assumptions) | Before v0.3 |
+| 3 | ~~When a visitor signs up, does their guest bin carry over into the new account?~~ **Decided:** yes (FR-33). Later withdrawn with accounts (ADR-0015) | Phase 2 |
+| 4 | ~~Account quota size and unit, pin limit, and retention options~~ **Withdrawn:** no accounts (ADR-0015) | Phase 4 |
+| 5 | ~~Are backups needed once accounts keep data long-term?~~ **Withdrawn:** no long-term data without accounts (ADR-0015) | Phase 4 |
 | 6 | Should there be a cap on **live** guest bins per IP (not just creations per hour)? It must not block many people sharing one office or school IP | Phase 5 |
-| 7 | ~~What happens to a guest bin when its visitor signs in to an existing account?~~ **Decided:** a choice if there's room, otherwise it stays a guest bin (FR-33) | Phase 2 |
-| 8 | ~~FR-30: quota full and every request pinned?~~ **Decided:** pins have their own budget and don't count toward the quota (FR-30). Pin limit and quota size are in question 4 | Phase 2 |
+| 7 | ~~What happens to a guest bin when its visitor signs in to an existing account?~~ **Decided:** a choice if there's room, otherwise it stays a guest bin (FR-33). Later withdrawn with accounts (ADR-0015) | Phase 2 |
+| 8 | ~~FR-30: quota full and every request pinned?~~ **Decided:** pins have their own budget and don't count toward the quota (FR-30). Later withdrawn with accounts (ADR-0015) | Phase 2 |
 
 ## Out of scope
 

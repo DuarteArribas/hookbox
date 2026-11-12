@@ -1,6 +1,6 @@
 # 03: Architecture
 
-> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12) · **Last updated:** 2026-11-12
+> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn) · **Last updated:** 2026-11-12
 > Builds on [02-requirements.md](02-requirements.md). Each significant decision is recorded as an ADR in [adr/](adr/).
 
 ## Conventions
@@ -30,7 +30,7 @@ The parts of the system and how data flows between them, before choosing specifi
 
 **Identifiers:** each bin has an internal, stable ID used by its requests, and a separate secret capture token that can be rotated. Tokens are created by the server from a cryptographically secure random source.
 
-**Guests:** a guest is stored as a user of type "guest", so signing up upgrades that user instead of moving data.
+**Bins:** there are no user accounts ([ADR-0015](adr/0015-guest-only-no-accounts.md)). The bin is the top-level item and holds its own view token.
 
 **Data:** everything is stored in DynamoDB ([ADR-0004](adr/0004-dynamodb.md)). Expiry uses per-item TTL for removal and filtering on every read for hiding; explicit user deletions are immediate ([ADR-0007](adr/0007-expiry-ttl.md)). Push messages carry a summary of the new request; the page fetches the full request through the API.
 
@@ -161,7 +161,7 @@ sequenceDiagram
   alt no view token in localStorage
     B->>H: create guest bin
     H->>D: per-IP counter, if under the limit
-    H->>D: create guest user and bin, with capture token and view token
+    H->>D: create bin, with capture token and view token
     H-->>B: capture URL + view token
     Note over B: Keep the view token in localStorage
   end
@@ -226,10 +226,6 @@ sequenceDiagram
 
 Before the first run, the maintainer applies `infra/bootstrap` once from their machine. It creates the state bucket, the trust between AWS and GitHub, and the plan and deploy roles.
 
-### Accounts (v0.2)
-
-Not designed yet: sign-up, sign-in, email verification and guest-bin adoption ([accounts requirements](02-requirements.md#accounts--v02)) need an authentication decision first. See open questions.
-
 ## Decisions
 
 | ADR | Decision | Status |
@@ -237,18 +233,19 @@ Not designed yet: sign-up, sign-in, email verification and guest-bin adoption ([
 | [0001](adr/0001-record-architecture-decisions.md) | Record architecture decisions as ADRs | Accepted |
 | [0002](adr/0002-serverless-architecture.md) | Serverless architecture on AWS (Lambda, API Gateway, managed storage) | Accepted |
 | [0003](adr/0003-frontend-react-spa.md) | React + TypeScript single-page app on S3 + CloudFront | Accepted |
-| [0004](adr/0004-dynamodb.md) | DynamoDB (on-demand) as the database, bodies stored in items | Accepted |
-| [0005](adr/0005-capture-path.md) | Capture path: direct, ordered separate writes, inline notify | Accepted |
+| [0004](adr/0004-dynamodb.md) | DynamoDB (on-demand) as the database, bodies stored in items | Accepted, amended by [0015](adr/0015-guest-only-no-accounts.md) |
+| [0005](adr/0005-capture-path.md) | Capture path: direct, ordered separate writes, inline notify | Accepted, amended by [0015](adr/0015-guest-only-no-accounts.md) |
 | [0006](adr/0006-push-websocket-tickets.md) | Push over API Gateway WebSockets, authenticated with short-lived tickets | Accepted |
-| [0007](adr/0007-expiry-ttl.md) | Expiry with per-item TTL and read-time filtering | Accepted |
+| [0007](adr/0007-expiry-ttl.md) | Expiry with per-item TTL and read-time filtering | Accepted, amended by [0015](adr/0015-guest-only-no-accounts.md) |
 | [0008](adr/0008-rate-limiting.md) | Rate limiting: API Gateway throttling (global) + DynamoDB counters (per bin, per IP) | Accepted |
-| [0009](adr/0009-view-token-storage.md) | View token in localStorage, sent in a header; XSS prevented at the source | Accepted |
+| [0009](adr/0009-view-token-storage.md) | View token in localStorage, sent in a header; XSS prevented at the source | Accepted, amended by [0015](adr/0015-guest-only-no-accounts.md) |
 | [0010](adr/0010-region-us-east-1.md) | Deploy to us-east-1 | Accepted |
 | [0011](adr/0011-terraform-layout-and-state.md) | Terraform: S3 remote state, dev + prod in one account, env folders, bootstrap config | Accepted |
 | [0012](adr/0012-ci-cd-github-actions-oidc.md) | CI/CD: GitHub Actions, OIDC, plan and deploy roles, continuous deployment with smoke tests | Accepted |
 | [0013](adr/0013-observability-cloudwatch.md) | Observability: CloudWatch metrics, structured logs, alarms via SNS | Accepted |
 | [0014](adr/0014-lambda-function-per-job.md) | One Lambda function per job: capture, page API, push connections | Accepted |
+| [0015](adr/0015-guest-only-no-accounts.md) | Guest-only: no user accounts; the bin is the top-level item | Accepted |
 
 ## Open questions
 
-1. **Authentication for accounts (v0.2):** a managed service (such as Cognito) or our own implementation. Deliberately deferred: v0.1 has no accounts, and guests are already stored as users, so either choice fits later. To be decided before v0.2 work starts.
+1. ~~**Authentication for accounts (v0.2)**~~ **Withdrawn:** there are no accounts ([ADR-0015](adr/0015-guest-only-no-accounts.md)).

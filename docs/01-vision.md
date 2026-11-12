@@ -1,6 +1,6 @@
 # 01: Vision
 
-> **Phase:** 1, Discovery · **Status:** Approved, revised during Phase 2 (guest mode, release plan, retention) · **Last updated:** 2026-11-11
+> **Phase:** 1, Discovery · **Status:** Approved, revised during Phase 2 (guest mode, release plan, retention) and Phase 4 (accounts withdrawn) · **Last updated:** 2026-11-12
 
 ## Problem
 
@@ -16,11 +16,11 @@ Hookbox gives a developer **private capture URLs ("bins")** that record every HT
 
 **Primary:** an individual developer building or debugging a webhook integration, including the project owner.
 
-There are no teams and no shared bins. Each user only ever sees their own bins.
+There are no accounts, no teams and no shared bins. Each visitor only ever sees their own bin.
 
 ## How it's used
 
-1. The developer opens Hookbox and immediately gets a capture URL. No account is needed. With an account, they can keep several named bins.
+1. The developer opens Hookbox and immediately gets a capture URL. There is nothing to sign up for.
 2. They paste the capture URL into the sending service (for example GitHub → Settings → Webhooks).
 3. The service sends a request. Hookbox stores it and replies right away.
 4. The new request appears on the page **within about a second**, without a manual refresh. The developer inspects it: a readable title, method, sender, time, headers and a formatted body.
@@ -46,8 +46,9 @@ There are no teams and no shared bins. Each user only ever sees their own bins.
 
 - **Handling or acting on webhooks** on the user's behalf.
 - **Forwarding or replaying** captured requests to other URLs. It creates SSRF risk and was rejected.
+- **User accounts and sign-in.** Every bin is temporary and belongs to the browser that created it ([ADR-0015](adr/0015-guest-only-no-accounts.md)).
 - **Teams, sharing, or public bins.**
-- **Long-term storage** of captured requests, beyond a small number of pinned requests per account.
+- **Long-term storage** of captured requests.
 - **Full-text search** inside request bodies. Filtering by structured fields (method, sender, time) is in scope.
 - Custom domains, billing, or paid plans.
 
@@ -56,20 +57,17 @@ There are no teams and no shared bins. Each user only ever sees their own bins.
 | Release | Features |
 | --- | --- |
 | **v0.1 (MVP): guest mode** | One temporary bin per visitor, no account · capture any request · live inbox (new requests appear within ~1 s, marked unread) · request inspector (readable titles, badges, formatted body, header table) · filtering and sorting · copy as `curl` · delete requests · dark mode |
-| **v0.2: accounts** | Sign up / sign in · up to 5 named bins with metadata · per-bin retention · pinned requests · storage quota |
-| **v0.3: power tools** | Signature verification (HMAC) · custom responses to test sender retries |
+| **v0.2: power tools** | Signature verification (HMAC) · custom responses to test sender retries |
 | **Out of scope** | See Non-goals |
 
 ## Product rules decided so far
 
 | Rule | Decision | Why |
 | --- | --- | --- |
-| Accounts | **Optional.** Guests get one temporary bin without signing up. An account unlocks named bins and longer retention. On sign-up, the guest bin becomes the account's first bin, so its URL keeps working | Forced sign-up makes people give up before trying the product |
+| Accounts | **None.** Every visitor gets one temporary bin without signing up ([ADR-0015](adr/0015-guest-only-no-accounts.md)) | The core flow needs no sign-in, and accounts would add a large surface for a debugging tool |
 | Capture URL access | Public, with no sign-in, protected by being unguessable (a capability URL) | Senders like GitHub can't log in |
 | Guest bin lifetime | Kept by the visitor's browser across page refreshes. Expires after a period of **inactivity**, and in any case after a **maximum lifetime**. Both deadlines are shown on the page. A "New URL" button replaces it on demand | Refreshing must not break a URL a sender still points at, while unused bins clean themselves up |
-| Account bin lifetime | Kept until the user deletes it. Deleting a bin is permanent (hard delete, after confirmation) and also deletes its requests | Silently deleting a bin a sender still points at would break the user's setup |
-| Captured request lifetime | Guests: deleted when the guest bin expires. Accounts: per-bin retention setting. When the account's storage quota is full, the **oldest unpinned** requests are removed first | Bounded cost and privacy risk, without losing the newest requests |
-| Bins per account | A small fixed maximum (see [limits](02-requirements.md#limits)) | Limits abuse and cost |
+| Captured request lifetime | Deleted when the bin expires. When a bin is full, its **oldest** requests are removed first | Bounded cost and privacy risk, without losing the newest requests |
 
 ## Success criteria
 
@@ -91,6 +89,6 @@ There are no teams and no shared bins. Each user only ever sees their own bins.
 | --- | --- |
 | How new requests are pushed to the page within ~1 s (SSE or WebSockets; polling is too slow for this target) | Phase 3 |
 | How a guest's bin is remembered by the browser (cookie vs localStorage) | Phase 3 |
-| How sign-in state is kept (sessions vs JWT tokens), for v0.2 | Phase 3 |
+| ~~How sign-in state is kept (sessions vs JWT tokens), for v0.2~~ **Withdrawn:** no accounts ([ADR-0015](adr/0015-guest-only-no-accounts.md)) | Phase 4 |
 | How duplicate bin creation on retry is prevented (idempotency key vs client-chosen ID with `PUT`) | Phase 4 |
-| Exact limits: most are set in [02-requirements.md](02-requirements.md#limits). The global capture ceiling is sized in Phase 5, and account limits just before v0.2 | Phase 5, before v0.2 |
+| Exact limits: most are set in [02-requirements.md](02-requirements.md#limits). The global capture ceiling is sized in Phase 5 | Phase 5 |

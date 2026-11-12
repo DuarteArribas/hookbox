@@ -1,0 +1,5 @@
+# Python virtual environment (local only, recreated from requirements)
+.venv/
+# Private notes, progress tracking and assistant instructions: never committed
+.private/
+CLAUDE.md

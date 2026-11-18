@@ -106,7 +106,7 @@ Three layers, each catching what the one before lets through ([ADR-0017](adr/001
 | --- | --- | --- | --- | --- |
 | Fuse alarm, last hour | Table write units | ~1.6 million (~$1) | Fast attacks, such as large captures at the ceiling (~$12 an hour) | About $1–2 |
 | Fuse alarm, last 24 hours | Table write units | ~3.2 million (~$2) | Slow attacks under $1 an hour | About $2 |
-| Billing alert ([NFR-11](02-requirements.md#non-functional-requirements)) | The month's forecast | Over $1 | Very slow attacks under $2 a day, and page or connection abuse | A few dollars, then a person acts |
+| Billing alert ([NFR-11](02-requirements.md#non-functional-requirements)), the budget in [aws-account.md](aws-account.md#budget) | The month's forecast and actual cost, before credits | Over $1 | Very slow attacks under $2 a day, and page or connection abuse | A few dollars, then a person acts |
 
 - Both fuse alarms are evaluated every minute over a sliding window ([AWS docs](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html)), so they trip as soon as the window's total passes the threshold.
 - **Honest traffic** uses about 14,000 write units a day, about 0.4% of the 24-hour threshold. An honest bin that fills its daily cap with maximum-size bodies would use about 520,000, still under both.

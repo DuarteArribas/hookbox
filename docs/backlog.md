@@ -41,7 +41,7 @@ A throwaway exercise in the console, deleted at the end. Nothing from it is kept
 | Item | Done when | Refs |
 | --- | --- | --- |
 | M2-1 | `infra/` layout as in ADR-0011: `bootstrap/` and `envs/dev/` | [ADR-0011](adr/0011-terraform-layout-and-state.md) |
-| M2-2 | `bootstrap` creates the state bucket (versioning, encryption, public access blocked) | [ADR-0011](adr/0011-terraform-layout-and-state.md), [TM-21](05-threat-model.md#the-aws-account-and-the-pipeline) |
+| M2-2 | `bootstrap` creates the state bucket (versioning, encryption, public access blocked), and takes over the budget created by hand in M0-9 | [ADR-0011](adr/0011-terraform-layout-and-state.md), [TM-21](05-threat-model.md#the-aws-account-and-the-pipeline) |
 | M2-3 | `envs/dev` uses the bucket as its backend. A first resource goes through plan, apply and destroy | [ADR-0011](adr/0011-terraform-layout-and-state.md) |
 | M2-4 | The plan, apply and destroy commands are in the README | [NFR-13](02-requirements.md#non-functional-requirements) |
 

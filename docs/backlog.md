@@ -21,7 +21,7 @@ The repository's standard files and tooling, then the AWS account. The account i
 | M0-3 | `CONTRIBUTING.md`: setup, branch naming, Conventional Commits, the pull request process | — |
 | M0-4 | `CHANGELOG.md` in Keep a Changelog format, with an `[Unreleased]` section | — |
 | M0-5 | `.editorconfig`, formatter and linter configuration for Python and Terraform, and pre-commit hooks that run them, a secret scan, and block commits and pushes to `main`. TypeScript tooling comes with the frontend project (M5-1) | [R-5](07-risk-register.md#risks), [TM-20](05-threat-model.md#the-aws-account-and-the-pipeline) |
-| M0-6 | Dependency alerts switched on in the repository, with update configuration for each package manager | [TM-20](05-threat-model.md#the-aws-account-and-the-pipeline) |
+| M0-6 | Dependency alerts and security updates switched on in the repository. `.github/dependabot.yml` covers each package manager in use (pre-commit today); a pull request that adds a package manager adds its entry | [TM-20](05-threat-model.md#the-aws-account-and-the-pipeline) |
 | M0-7 | AWS account created on the Free plan. Every service Hookbox needs is confirmed as available on it | [R-3](07-risk-register.md#risks), [06](06-cost-estimate.md) |
 | M0-8 | Root user: MFA on, no access keys. A separate day-to-day identity with MFA. No long-lived access keys anywhere. **AWS Organizations is not used**: joining it upgrades a Free plan account to the Paid plan ([AWS docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)) | [TM-18](05-threat-model.md#the-aws-account-and-the-pipeline) |
 | M0-9 | A budget with an email alert when the forecast exceeds $1 | [NFR-11](02-requirements.md#non-functional-requirements) |
@@ -104,7 +104,7 @@ The capture URL is the first public endpoint, so the **cost guardrails ship with
 | Item | Done when | Refs |
 | --- | --- | --- |
 | M7-1 | OIDC trust and the plan and deploy roles, in `bootstrap` | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md), [TM-19](05-threat-model.md#the-aws-account-and-the-pipeline) |
-| M7-2 | Pull request workflow: formatters, linters, tests, Terraform validate and plan. Forks get no AWS access | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md) |
+| M7-2 | Pull request workflow: the pre-commit hooks (formatters, linters, secret scan), tests, Terraform validate and plan. Forks get no AWS access. GitHub's own secret scanning isn't available for this private repository, so this is the server-side secret check | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md) |
 | M7-3 | `main` workflow: build, apply to dev, smoke test | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md), [NFR-13](02-requirements.md#non-functional-requirements) |
 | M7-4 | `main` accepts changes only through pull requests with passing checks, where the repository plan allows it | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md) |
 

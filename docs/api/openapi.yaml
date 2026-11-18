@@ -1,0 +1,519 @@
+openapi: 3.1.0
+info:
+  title: Hookbox API
+  version: 0.1.0-draft
+  description: |
+    HTTP API of Hookbox. Two parts, served by the same HTTP API:
+
+    - **Capture** (`/h/...`): called by webhook senders. Public, no authentication;
+      the capture token in the path is the only credential.
+    - **Page API** (`/bins/...`): called by the Hookbox page. Every call except bin
+      creation carries the bin's view token as a bearer token.
+
+    Errors use Problem Details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)),
+    media type `application/problem+json`.
+
+    A bin the caller can't access replies `404`, whether it doesn't exist, has
+    expired, or the view token is wrong (NFR-7).
+
+    Live updates use a separate WebSocket API, described in
+    `docs/04-detailed-design.md`.
+
+    Limits referenced here are defined in the requirements' limits table.
+
+servers:
+  - url: https://{apiId}.execute-api.us-east-1.amazonaws.com
+    description: Default API Gateway address (no custom domain)
+    variables:
+      apiId:
+        default: example
+
+tags:
+  - name: capture
+    description: Receives webhooks (FR-6 to FR-8)
+  - name: bins
+    description: The visitor's bin (FR-1 to FR-5)
+  - name: requests
+    description: Captured requests in a bin (FR-9 to FR-21)
+  - name: push
+    description: Tickets for the live connection (ADR-0006)
+
+paths:
+  /h/{captureToken}:
+    parameters:
+      - $ref: '#/components/parameters/CaptureToken'
+    post:
+      tags: [capture]
+      operationId: capture
+      summary: Capture a request
+      description: |
+        Accepts **any HTTP method** (the route is `ANY`; only POST is listed here
+        to avoid repeating it). Any request body and headers are accepted and stored.
+        Bodies over the maximum body size are stored truncated, and the sender
+        still gets `200` (FR-7).
+      x-hookbox-any-method: true
+      security: []
+      requestBody:
+        required: false
+        content:
+          '*/*':
+            schema: {}
+      responses:
+        '200':
+          description: Stored (NFR-5)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    const: true
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /h/{captureToken}/{subPath}:
+    parameters:
+      - $ref: '#/components/parameters/CaptureToken'
+      - name: subPath
+        in: path
+        required: true
+        description: Any sub-path below the capture URL, kept as part of the captured path (greedy, may contain `/`)
+        schema:
+          type: string
+    post:
+      tags: [capture]
+      operationId: captureSubPath
+      summary: Capture a request on a sub-path
+      description: Same as `/h/{captureToken}`, for any sub-path and any method.
+      x-hookbox-any-method: true
+      security: []
+      requestBody:
+        required: false
+        content:
+          '*/*':
+            schema: {}
+      responses:
+        '200':
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    const: true
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /bins:
+    post:
+      tags: [bins]
+      operationId: createBin
+      summary: Create a bin
+      description: |
+        Creates a bin and returns its capture URL and view token (FR-1).
+        The view token is returned **only here**; the server keeps only its hash.
+
+        Retry-safe: a repeated call with the same `Idempotency-Key` returns the
+        original response instead of creating another bin, for a few minutes.
+      security: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Random value generated once per creation attempt by the page, and resent unchanged on retries
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Bin created (or the original response, replayed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedBin'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /bins/{binId}:
+    parameters:
+      - $ref: '#/components/parameters/BinId'
+    get:
+      tags: [bins]
+      operationId: getBin
+      summary: Get the bin
+      description: |
+        Returns the bin's capture URL, deadlines and request count. Opening the
+        page counts as activity (FR-4), so this call also restarts the idle timer.
+      responses:
+        '200':
+          description: The bin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bin'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [bins]
+      operationId: deleteBin
+      summary: Delete the bin
+      description: |
+        Deletes the bin, its requests and its connections immediately. The capture
+        URL then replies `404`. "New URL" (FR-3) is this call followed by
+        `POST /bins`.
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /bins/{binId}/requests:
+    parameters:
+      - $ref: '#/components/parameters/BinId'
+    get:
+      tags: [requests]
+      operationId: listRequests
+      summary: List captured requests
+      description: |
+        Summaries only, without headers or bodies. Expired requests are never
+        returned (FR-14). Sorting by unread and filtering by method, sender or
+        time are done by the page.
+      parameters:
+        - name: order
+          in: query
+          description: Newest first (default) or oldest first (FR-10)
+          schema:
+            type: string
+            enum: [newest, oldest]
+            default: newest
+        - name: limit
+          in: query
+          description: Page size. The maximum equals the guest request cap, so the page asks for 100 and gets the whole bin in one call (ADR-0016). How many are shown at once is up to the page (FR-12)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          description: Opaque value from a previous page's `nextCursor`
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page of requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RequestSummary'
+                  nextCursor:
+                    type: [string, 'null']
+                    description: Pass as `cursor` to get the next page. `null` on the last page
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [requests]
+      operationId: deleteAllRequests
+      summary: Delete all requests in the bin
+      description: Keeps the bin and its capture URL (FR-13).
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /bins/{binId}/requests/{requestId}:
+    parameters:
+      - $ref: '#/components/parameters/BinId'
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RequestId'
+    get:
+      tags: [requests]
+      operationId: getRequest
+      summary: Get one request in full
+      responses:
+        '200':
+          description: The request, with headers and body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapturedRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [requests]
+      operationId: renameRequest
+      summary: Rename a request
+      description: Sets the request's title (FR-15).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              additionalProperties: false
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  description: Displayed as text, never as HTML (NFR-17). Maximum length from the limits table
+      responses:
+        '200':
+          description: Renamed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [requests]
+      operationId: deleteRequest
+      summary: Delete one request
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /bins/{binId}/tickets:
+    parameters:
+      - $ref: '#/components/parameters/BinId'
+    post:
+      tags: [push]
+      operationId: createTicket
+      summary: Get a ticket for the live connection
+      description: |
+        Returns a single-use ticket, valid for a few seconds, to open the
+        WebSocket connection with `?ticket=...` (ADR-0006).
+      responses:
+        '201':
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticket, expiresAt, url]
+                properties:
+                  ticket:
+                    type: string
+                  expiresAt:
+                    type: string
+                    format: date-time
+                  url:
+                    type: string
+                    format: uri
+                    description: The WebSocket URL to connect to, ticket included
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+security:
+  - viewToken: []
+
+components:
+  securitySchemes:
+    viewToken:
+      type: http
+      scheme: bearer
+      description: The bin's view token, returned once by `POST /bins` and kept by the page in localStorage (ADR-0009)
+
+  parameters:
+    CaptureToken:
+      name: captureToken
+      in: path
+      required: true
+      description: The secret part of the capture URL
+      schema:
+        type: string
+    BinId:
+      name: binId
+      in: path
+      required: true
+      schema:
+        type: string
+
+  schemas:
+    RequestId:
+      type: string
+      description: ULID, sorts by arrival time
+      pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+
+    Bin:
+      type: object
+      required: [binId, captureUrl, createdAt, idleExpiresAt, maxExpiresAt, requestCount]
+      properties:
+        binId:
+          type: string
+        captureUrl:
+          type: string
+          format: uri
+        createdAt:
+          type: string
+          format: date-time
+        idleExpiresAt:
+          type: string
+          format: date-time
+          description: Expiry if there's no further activity (FR-4)
+        maxExpiresAt:
+          type: string
+          format: date-time
+          description: Expiry whatever the activity (FR-4)
+        requestCount:
+          type: integer
+
+    CreatedBin:
+      allOf:
+        - $ref: '#/components/schemas/Bin'
+        - type: object
+          required: [viewToken]
+          properties:
+            viewToken:
+              type: string
+              description: Secret that allows reading the bin. Returned only on creation
+
+    RequestSummary:
+      type: object
+      required: [requestId, receivedAt, method, path, title, sourceIp, protocol, bodySize, truncated]
+      properties:
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        receivedAt:
+          type: string
+          format: date-time
+          description: UTC (FR-17)
+        method:
+          type: string
+        path:
+          type: string
+          description: Full path below the capture URL
+        title:
+          type: string
+          description: Detected (FR-15) or set by the visitor
+        sender:
+          type: [string, 'null']
+          enum: [github, stripe, slack, curl, null]
+        sourceIp:
+          type: string
+        protocol:
+          type: string
+          examples: [HTTP/1.1, HTTP/2]
+        contentType:
+          type: [string, 'null']
+        bodySize:
+          type: integer
+          description: Size received, in bytes
+        truncated:
+          type: boolean
+          description: True if the body was over the maximum body size (FR-7)
+        processingMs:
+          type: integer
+          description: Time Hookbox took to process the request (FR-17)
+        retryOf:
+          oneOf:
+            - $ref: '#/components/schemas/RequestId'
+            - type: 'null'
+          description: Earlier request with the same sender delivery ID (FR-34)
+
+    CapturedRequest:
+      allOf:
+        - $ref: '#/components/schemas/RequestSummary'
+        - type: object
+          required: [query, headers, body]
+          properties:
+            query:
+              type: string
+              description: Raw query string, without the leading `?`
+            headers:
+              type: array
+              description: Every header as delivered by the platform. Names are lowercase, and a header sent several times arrives as one comma-separated value (FR-6)
+              items:
+                type: array
+                prefixItems:
+                  - type: string
+                  - type: string
+                minItems: 2
+                maxItems: 2
+            body:
+              type: string
+              contentEncoding: base64
+              description: Raw body bytes as stored, base64-encoded. The page decodes and formats them (FR-18)
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not found, expired, or not accessible with this view token (NFR-7)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Over a rate limit or daily cap
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: Temporarily unable to store or serve; safe to retry
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

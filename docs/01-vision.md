@@ -90,5 +90,5 @@ There are no accounts, no teams and no shared bins. Each visitor only ever sees 
 | How new requests are pushed to the page within ~1 s (SSE or WebSockets; polling is too slow for this target) | Phase 3 |
 | How a guest's bin is remembered by the browser (cookie vs localStorage) | Phase 3 |
 | ~~How sign-in state is kept (sessions vs JWT tokens), for v0.2~~ **Withdrawn:** no accounts ([ADR-0015](adr/0015-guest-only-no-accounts.md)) | Phase 4 |
-| How duplicate bin creation on retry is prevented (idempotency key vs client-chosen ID with `PUT`) | Phase 4 |
+| ~~How duplicate bin creation on retry is prevented (idempotency key vs client-chosen ID with `PUT`)~~ **Decided:** idempotency key ([04 detailed design](04-detailed-design.md#rules)) | Phase 4 |
 | Exact limits: most are set in [02-requirements.md](02-requirements.md#limits). The global capture ceiling is sized in Phase 5 | Phase 5 |

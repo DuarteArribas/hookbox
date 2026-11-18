@@ -1,6 +1,6 @@
 # 02: Requirements
 
-> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn) · **Last updated:** 2026-11-12
+> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) · **Last updated:** 2026-11-18
 > Builds on [01-vision.md](01-vision.md).
 
 ## Conventions
@@ -76,13 +76,15 @@
 *As a developer, I want every request sent to my capture URL to be recorded exactly, so that I see what the sender really sends.*
 
 - Accepts any HTTP method, on the capture URL and on any sub-path below it.
-- Records: method, full path, query string, all headers, **the raw body bytes exactly as received**, source IP, protocol (HTTP version, HTTPS), time received, body size.
+- Records: method, full path, query string exactly as sent, all headers, **the raw body bytes exactly as received**, source IP, protocol (HTTP version, HTTPS), time received, body size.
+- Headers are recorded as the hosting platform delivers them: names in **lowercase**, and a header sent several times combined into one comma-separated value. Both are equivalent under HTTP's rules ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#section-5.3)). *Revised in Phase 4: the platform doesn't pass header case or repeated header lines through.*
 - Replies `200 OK` with the body `{"ok": true}`, unless a custom response is configured (FR-31).
 - Given an unknown, expired or deleted capture token, then it replies `404` and stores nothing.
 
 **FR-7: Oversized bodies**
 
-- Given a body larger than the **maximum body size** ([limits](#limits)), then the body is stored up to that size, the request is marked **truncated**, and the sender still gets `200`.
+- Given a body larger than the **maximum body size** but within the **platform request limits** ([limits](#limits)), then the body is stored up to the maximum body size, the request is marked **truncated**, and the sender still gets `200`.
+- Given a request over the platform request limits, then it is rejected by the hosting platform before Hookbox sees it: nothing is stored, and the sender gets the platform's error, not `200`. *Revised in Phase 4: the platform limits were verified and can't be raised.*
 
 **FR-8: Over-limit traffic**
 
@@ -108,7 +110,7 @@
 
 **FR-12: Pagination**
 
-- The inbox loads **50** requests at a time (`decided`), with more loaded on demand.
+- The inbox **shows** 50 requests at a time (`decided`), with more shown on demand. The page loads the whole bin at once (at most the guest request cap), so sorting and filtering work over every request (revised in Phase 4, see [04 access patterns](04-detailed-design.md#not-access-patterns)).
 
 **FR-13: Delete requests**
 
@@ -138,7 +140,8 @@
 
 **FR-16: Summary line with badges**
 
-- One line shows: method, detected sender, source IP with an approximate country badge (IP geolocation), and protocol.
+- One line shows: method, detected sender, source IP and protocol.
+- *Revised in Phase 4:* the approximate country badge (IP geolocation) was dropped. Captures don't pass through a service that adds the country for free, and bundling a geolocation database isn't worth it for v0.1.
 
 **FR-17: Times**
 
@@ -163,7 +166,7 @@
 *As a developer, I want to see when a sender retried a delivery, so that I can debug retry behaviour.*
 
 - A sender's retry is a new delivery, so it is **recorded as a separate request** (`decided`).
-- Given the sender includes a delivery identifier that matches an earlier request in the same bin, then the new request is marked "retry of" that request, with a link to it. v0.1 uses GitHub's `X-GitHub-Delivery` header and Stripe's event `id` (sender behaviour to be confirmed in Phase 4).
+- Given the sender includes a delivery identifier that matches an earlier request in the same bin, then the new request is marked "retry of" that request, with a link to it. v0.1 uses GitHub's `X-GitHub-Delivery` header and Stripe's event `id`. Both stay the same on every retry ([sender behaviour](04-detailed-design.md#sender-behaviour), confirmed in Phase 4).
 - Duplicates created inside Hookbox itself (the same incoming request stored twice) must never appear.
 
 **FR-20: Copy as curl**
@@ -240,9 +243,14 @@ This table is the single home for every limit. Requirements refer to limits by n
 | Limit | Value | Source |
 | --- | --- | --- |
 | Maximum body size | 256 KB (truncated beyond, FR-7) | `decided` |
+| Platform request limits | A request reaches Hookbox only if its request line and headers total at most 10,240 bytes, the whole request is at most 10 MB ([API Gateway HTTP API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html)), and the event passed to the function is at most 6 MB ([Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)). Binary bodies are passed base64-encoded, which adds about a third, so the practical body ceiling is about 6 MB for text and 4.5 MB for binary | `constraint` |
 | Rate limit per bin | 10 req/s sustained, bursts of 50 | `decided` |
 | Captures per bin per day | 1,000 | `decided` |
 | Global capture ceiling | Sized in Phase 5 from pricing and free-tier limits | `TBD` |
+| Page API throttle | One shared rate per page route, for all visitors together. Sized in Phase 5 | `TBD` |
+| Maximum title length | 128 characters, for renamed and detected titles. Longer detected titles are cut. The page shortens titles that don't fit on screen | `decided` |
+| Push time limit | 1 second per capture for notifying open pages ([NFR-2](#non-functional-requirements)). A push cut off by it reaches the page on its next reconnect | `decided` |
+| Capture function timeout | 5 seconds, below common senders' reply timeouts | `decided` |
 | Guest request cap | 100 requests per guest bin, oldest removed first | `decided` |
 | Guest bins created per IP | 10 per hour | `decided` |
 | Guest idle timeout | 24 hours without activity | `decided` |
@@ -280,6 +288,7 @@ This table is the single home for every limit. Requirements refer to limits by n
 ## Assumptions
 
 - Senders deliver over HTTPS and treat `2xx` as success.
+- Not every sender retries a failed delivery on its own. GitHub doesn't: a failed delivery is redelivered by hand from its settings page or API ([GitHub docs](https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries)). Stripe retries automatically, for up to 3 days ([Stripe docs](https://docs.stripe.com/webhooks#automatic-retries)).
 - Almost all webhook bodies are below the maximum body size. Typical ones are 1–50 KB.
 - Visitors accept that guest data is temporary.
 - There are **no backups**: all data is temporary by design, so losing it in a disaster is an accepted risk.

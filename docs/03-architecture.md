@@ -1,6 +1,6 @@
 # 03: Architecture
 
-> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn) · **Last updated:** 2026-11-12
+> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn, re-list on reconnect) · **Last updated:** 2026-11-18
 > Builds on [02-requirements.md](02-requirements.md). Each significant decision is recorded as an ADR in [adr/](adr/).
 
 ## Conventions
@@ -36,7 +36,7 @@ The parts of the system and how data flows between them, before choosing specifi
 
 **Frontend:** a single-page app (React, TypeScript, Vite) served as static files from a private S3 bucket through CloudFront. The browser renders the UI, calls a JSON API, and receives live updates over a push connection ([ADR-0003](adr/0003-frontend-react-spa.md)).
 
-**Push:** open pages keep a WebSocket connection held by API Gateway. A page proves access with a short-lived, single-use ticket obtained from the API. Connection IDs are stored per bin; the capture service pushes summaries to them. On reconnect, the page fetches anything it missed: push is a hint, the database is the truth ([ADR-0006](adr/0006-push-websocket-tickets.md)).
+**Push:** open pages keep a WebSocket connection held by API Gateway. A page proves access with a short-lived, single-use ticket obtained from the API. Connection IDs are stored per bin; the capture service pushes summaries to them. On reconnect, the page re-lists the bin: push is a hint, the database is the truth ([ADR-0006](adr/0006-push-websocket-tickets.md), [ADR-0016](adr/0016-relist-on-reconnect.md)).
 
 ## System context
 
@@ -87,7 +87,7 @@ flowchart TB
   http -- "capture<br/>route" --> capture
   http -- "page<br/>routes" --> api
   browser <-- "WebSocket" --> ws
-  ws -- "connect /<br/>disconnect" --> push
+  ws -- "connect" --> push
   capture -- "send summary<br/>to connection" --> ws
   capture -- "bin lookup, counters,<br/>store, connections" --> db
   api -- "bins, requests,<br/>tickets" --> db
@@ -99,10 +99,10 @@ flowchart TB
 - **Routes** map a method and path to a function. The capture URL's route goes to `capture`; every route the page calls (create bin, list requests, get a ticket, …) goes to `api`. Exact paths are defined in the API design (Phase 4).
 - **The browser never accesses DynamoDB directly.** It has no AWS credentials, and every read goes through `api`, which checks the view token, hides expired items and applies limits (D6, D7).
 - **The WebSocket API is both an entrance and an exit.** Pages connect *in* through it, and `capture` sends pushes *out* through it by calling it with a connection ID.
-- **The WebSocket runs only between the browser and the WebSocket API.** The functions never hold a socket. The WebSocket API calls `push` when a page connects or disconnects, and `capture` asks it to send a message to a stored connection ID.
+- **The WebSocket runs only between the browser and the WebSocket API.** The functions never hold a socket. The WebSocket API calls `push` when a page connects, and `capture` asks it to send a message to a stored connection ID. Disconnects aren't handled: a stale connection is removed when a push to it fails, or by TTL ([04 detailed design](04-detailed-design.md#not-access-patterns)).
 - **One function per job** ([ADR-0014](adr/0014-lambda-function-per-job.md)): `capture` for the capture URL, `api` for the page, `push` for connections.
 - Every component reports metrics and logs to CloudWatch (arrows omitted).
-- Table and key design come in Phase 4.
+- Table and key design: see [04 detailed design](04-detailed-design.md#key-design).
 
 ## Flows
 
@@ -174,7 +174,7 @@ sequenceDiagram
   B->>W: connect with ticket
   W->>D: consume ticket, store connection → bin (with TTL)
   W-->>B: connected, or refused if the ticket is invalid
-  Note over B,W: On every reconnect: new ticket, then fetch requests newer than the last one seen
+  Note over B,W: On every reconnect: new ticket, connect, then re-list the bin's requests
 ```
 
 The guest pastes the capture URL into the sender's settings. From then on, the capture flow above delivers new requests to this page.
@@ -187,7 +187,7 @@ Nothing runs on a schedule. Everything temporary carries an expiry time ([ADR-00
 | --- | --- | --- |
 | Requests, guest bins | By the rules in [02 requirements](02-requirements.md#limits) | Every read hides expired items; DynamoDB TTL deletes them some time later |
 | Push tickets | Seconds after issue, or on first use | Consumed on connect; TTL removes unused ones |
-| Connection records | Maximum connection duration | Deleted on disconnect or when reported gone; TTL removes the rest |
+| Connection records | Maximum connection duration | Deleted when a push reports them gone; TTL removes the rest. Reads skip expired ones |
 | Rate-limit counters | End of their time window | TTL |
 
 Explicit deletes by the user are immediate.
@@ -235,7 +235,7 @@ Before the first run, the maintainer applies `infra/bootstrap` once from their m
 | [0003](adr/0003-frontend-react-spa.md) | React + TypeScript single-page app on S3 + CloudFront | Accepted |
 | [0004](adr/0004-dynamodb.md) | DynamoDB (on-demand) as the database, bodies stored in items | Accepted, amended by [0015](adr/0015-guest-only-no-accounts.md) |
 | [0005](adr/0005-capture-path.md) | Capture path: direct, ordered separate writes, inline notify | Accepted, amended by [0015](adr/0015-guest-only-no-accounts.md) |
-| [0006](adr/0006-push-websocket-tickets.md) | Push over API Gateway WebSockets, authenticated with short-lived tickets | Accepted |
+| [0006](adr/0006-push-websocket-tickets.md) | Push over API Gateway WebSockets, authenticated with short-lived tickets | Accepted, amended by [0016](adr/0016-relist-on-reconnect.md) |
 | [0007](adr/0007-expiry-ttl.md) | Expiry with per-item TTL and read-time filtering | Accepted, amended by [0015](adr/0015-guest-only-no-accounts.md) |
 | [0008](adr/0008-rate-limiting.md) | Rate limiting: API Gateway throttling (global) + DynamoDB counters (per bin, per IP) | Accepted |
 | [0009](adr/0009-view-token-storage.md) | View token in localStorage, sent in a header; XSS prevented at the source | Accepted, amended by [0015](adr/0015-guest-only-no-accounts.md) |
@@ -245,6 +245,7 @@ Before the first run, the maintainer applies `infra/bootstrap` once from their m
 | [0013](adr/0013-observability-cloudwatch.md) | Observability: CloudWatch metrics, structured logs, alarms via SNS | Accepted |
 | [0014](adr/0014-lambda-function-per-job.md) | One Lambda function per job: capture, page API, push connections | Accepted |
 | [0015](adr/0015-guest-only-no-accounts.md) | Guest-only: no user accounts; the bin is the top-level item | Accepted |
+| [0016](adr/0016-relist-on-reconnect.md) | Re-list the whole bin on reconnect instead of fetching only newer requests | Accepted |
 
 ## Open questions
 

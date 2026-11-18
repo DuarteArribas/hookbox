@@ -15,3 +15,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Dependabot: weekly update pull requests for the pre-commit hooks, and dependency alerts.
 - AWS account setup and checks (`docs/aws-account.md`), and ADR-0018 on the kind of AWS account.
 - Day-to-day AWS access: an IAM user with MFA and the AWS CLI through `aws login`, with no access keys.
+- Billing alert: a $1 monthly AWS budget that excludes credits, with forecast and actual email alerts.

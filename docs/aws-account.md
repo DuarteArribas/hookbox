@@ -68,3 +68,26 @@ aws iam get-account-summary --query 'SummaryMap.[AccountMFAEnabled,AccountAccess
 - `~/.aws/` has no `credentials` file.
 
 All passed on 2026-11-18.
+
+## Budget
+
+The billing alert ([NFR-11](02-requirements.md#non-functional-requirements)) is an AWS Budgets budget, the last layer after the spend fuse ([ADR-0017](adr/0017-spend-fuse.md)). It alerts and never stops anything.
+
+| Setting | Value |
+| --- | --- |
+| Name | `hookbox-monthly` |
+| Type, period | Cost, monthly |
+| Limit | $1 |
+| Credits | Excluded (`IncludeCredit: false`) |
+| Alerts, by email | Forecasted cost over 100% of the limit, and actual cost over 100% |
+
+**Credits must be excluded.** On the Free plan, credits pay for all usage, so a budget that counts them sees $0 and never alerts. Without credits, the budget watches the cost of real usage, which is also how fast the credits are being spent. The actual-cost alert also covers the first weeks, before AWS has enough history to forecast.
+
+### Check the budget
+
+```sh
+aws budgets describe-budgets --account-id "$(aws sts get-caller-identity --query Account --output text)" --query 'Budgets[].{name:BudgetName,limit:BudgetLimit.Amount,includeCredit:CostTypes.IncludeCredit}'
+aws budgets describe-notifications-for-budget --account-id "$(aws sts get-caller-identity --query Account --output text)" --budget-name hookbox-monthly --query 'Notifications[].[NotificationType,Threshold]'
+```
+
+Expect `hookbox-monthly`, a limit of `1.0`, `includeCredit: false`, and the notifications `ACTUAL 100` and `FORECASTED 100`. Created and checked on 2026-11-18, with the AWS CLI as the IAM user. Terraform's `bootstrap` takes it over in milestone M2 ([NFR-13](02-requirements.md#non-functional-requirements)).

@@ -20,7 +20,7 @@ The repository's standard files and tooling, then the AWS account. The account i
 | M0-2 | `LICENSE` chosen and added | — |
 | M0-3 | `CONTRIBUTING.md`: setup, branch naming, Conventional Commits, the pull request process | — |
 | M0-4 | `CHANGELOG.md` in Keep a Changelog format, with an `[Unreleased]` section | — |
-| M0-5 | `.editorconfig`, plus formatter and linter configuration for Python, TypeScript and Terraform, and pre-commit hooks that run them and a secret scan | [R-5](07-risk-register.md#risks), [TM-20](05-threat-model.md#the-aws-account-and-the-pipeline) |
+| M0-5 | `.editorconfig`, formatter and linter configuration for Python and Terraform, and pre-commit hooks that run them, a secret scan, and block commits and pushes to `main`. TypeScript tooling comes with the frontend project (M5-1) | [R-5](07-risk-register.md#risks), [TM-20](05-threat-model.md#the-aws-account-and-the-pipeline) |
 | M0-6 | Dependency alerts switched on in the repository, with update configuration for each package manager | [TM-20](05-threat-model.md#the-aws-account-and-the-pipeline) |
 | M0-7 | AWS account created on the Free plan. Every service Hookbox needs is confirmed as available on it | [R-3](07-risk-register.md#risks), [06](06-cost-estimate.md) |
 | M0-8 | Root user: MFA on, no access keys. A separate day-to-day identity with MFA. No long-lived access keys anywhere. **AWS Organizations is not used**: joining it upgrades a Free plan account to the Paid plan ([AWS docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)) | [TM-18](05-threat-model.md#the-aws-account-and-the-pipeline) |
@@ -81,7 +81,7 @@ The capture URL is the first public endpoint, so the **cost guardrails ship with
 
 | Item | Done when | Refs |
 | --- | --- | --- |
-| M5-1 | React + TypeScript + Vite project, with its linter, formatter and tests | [ADR-0003](adr/0003-frontend-react-spa.md) |
+| M5-1 | React + TypeScript + Vite project, with its linter (ESLint), formatter (Prettier) and tests, all run by the pre-commit hooks | [ADR-0003](adr/0003-frontend-react-spa.md) |
 | M5-2 | Bin lifecycle: created on first visit, kept across refreshes, the expired notice, the visibility notice | [FR-1–FR-4, FR-35](02-requirements.md#guest-bin--v01) |
 | M5-3 | Inbox: the whole bin loaded, 50 shown at a time, unread marks, sorting and filtering in the browser | [FR-9–FR-12](02-requirements.md#inbox--v01) |
 | M5-4 | Inspector: titles, badges, formatted body, header table, copy as `curl`. All captured content shown as text | [FR-15–FR-21, FR-34](02-requirements.md#inspector--v01), [NFR-17](02-requirements.md#non-functional-requirements) |

@@ -1,5 +1,25 @@
-# Python virtual environment (local only, recreated from requirements)
+# Python virtual environment (local only, recreated by uv from uv.lock)
 .venv/
+__pycache__/
+.ruff_cache/
+
+# Node dependencies and build output
+node_modules/
+dist/
+
+# Terraform: provider downloads and state (state lives in S3, never in Git)
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Local environment values: copy .env.example instead
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+
 # Private notes, progress tracking and assistant instructions: never committed
 .private/
 CLAUDE.md

@@ -1,0 +1,59 @@
+# Checks Git runs before every commit and push. Set up once per clone with
+# `pre-commit install`; run on everything with `pre-commit run --all-files`.
+# Bump the pinned versions with `pre-commit autoupdate`.
+
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  # Work happens on branches and reaches main through pull requests.
+  - repo: local
+    hooks:
+      - id: no-push-to-main
+        name: block pushes to main
+        entry: scripts/hooks/no-push-to-main.sh
+        language: script
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
+
+  # File hygiene, and no commits on main. Three of these hooks declare their
+  # own stages (including pre-push), so they are pinned to pre-commit here.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: no-commit-to-branch
+        args: [--branch, main]
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        stages: [pre-commit]
+      - id: end-of-file-fixer
+        stages: [pre-commit]
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        stages: [pre-commit]
+
+  # Secret scan of the staged changes.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+
+  # Python: lint (with safe fixes), then format. Settings in ruff.toml.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.5
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # Terraform: format and lint. Needs terraform and tflint installed locally
+  # (from milestone M2); skipped while no .tf files are staged.
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.109.5
+    hooks:
+      - id: terraform_fmt
+      - id: terraform_tflint
+        args: [--args=--config=__GIT_WORKING_DIR__/.tflint.hcl]

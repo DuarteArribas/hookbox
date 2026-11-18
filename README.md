@@ -42,13 +42,26 @@ Added as each milestone needs them:
 | --- | --- | --- |
 | Git, GitHub CLI (`gh`) | Source control, issues, pull requests | M0 |
 | [uv](https://docs.astral.sh/uv/) | Python version, virtual environment, dependencies | M0 |
-| Node.js (LTS) | Frontend build and tooling | M0 |
-| Terraform | Infrastructure | M2 |
+| [pre-commit](https://pre-commit.com/) | Formatters, linters and the secret scan before each commit | M0 |
+| Terraform, [TFLint](https://github.com/terraform-linters/tflint) | Infrastructure, and its linter | M2 |
 | AWS CLI | Deploying and inspecting AWS resources | M2 |
+| Node.js (LTS) | Frontend build and tooling | M5 |
 
 ## Setup
 
-*Not yet available. Added in milestone M0 (tooling) and M2 (infrastructure).*
+Install the Git hooks once per clone:
+
+```sh
+pre-commit install
+```
+
+From then on, every commit runs the checks in [`.pre-commit-config.yaml`](.pre-commit-config.yaml) on the staged files: file hygiene, a secret scan (gitleaks), Ruff for Python and, from M2, `terraform fmt` and TFLint. Commits and pushes to `main` are refused. To run every check on the whole repository:
+
+```sh
+pre-commit run --all-files
+```
+
+Infrastructure setup is added in milestone M2.
 
 ## Usage
 
@@ -72,9 +85,13 @@ docs/
   backlog.md              milestones M0–M9
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
+scripts/hooks/            Git hook scripts used by pre-commit
+.pre-commit-config.yaml   checks run before each commit and push
+ruff.toml                 Python linter and formatter settings
+.tflint.hcl               Terraform linter settings
 ```
 
-Code folders (`app/`, `web/`, `infra/`) are added from M0 onwards.
+Code folders (`app/`, `web/`, `infra/`) are added from M1 onwards.
 
 ## Tests
 

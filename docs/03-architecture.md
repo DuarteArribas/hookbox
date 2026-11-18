@@ -1,6 +1,6 @@
 # 03: Architecture
 
-> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn, re-list on reconnect) · **Last updated:** 2026-11-18
+> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn, re-list on reconnect), Phase 5 (spend fuse) · **Last updated:** 2026-11-18
 > Builds on [02-requirements.md](02-requirements.md). Each significant decision is recorded as an ADR in [adr/](adr/).
 
 ## Conventions
@@ -79,6 +79,7 @@ flowchart TB
     db[("DynamoDB<br/>on-demand, TTL")]
     cw["CloudWatch<br/>metrics, logs, alarms"]
     sns["SNS topic"]
+    fuse["λ fuse"]
   end
 
   browser -- "page files" --> cf --> site
@@ -93,6 +94,8 @@ flowchart TB
   api -- "bins, requests,<br/>tickets" --> db
   push -- "tickets,<br/>connections" --> db
   cw -- "alarm" --> sns -- "email" --> maint
+  cw -- "spend alarm" --> fuse -- "throttle to 0" --> http
+  fuse -- "throttle to 0" --> ws
 ```
 
 - **API Gateway** is the only way into the code: it accepts HTTPS, applies throttling and CORS, and invokes a function. No function is reachable directly.
@@ -100,7 +103,7 @@ flowchart TB
 - **The browser never accesses DynamoDB directly.** It has no AWS credentials, and every read goes through `api`, which checks the view token, hides expired items and applies limits (D6, D7).
 - **The WebSocket API is both an entrance and an exit.** Pages connect *in* through it, and `capture` sends pushes *out* through it by calling it with a connection ID.
 - **The WebSocket runs only between the browser and the WebSocket API.** The functions never hold a socket. The WebSocket API calls `push` when a page connects, and `capture` asks it to send a message to a stored connection ID. Disconnects aren't handled: a stale connection is removed when a push to it fails, or by TTL ([04 detailed design](04-detailed-design.md#not-access-patterns)).
-- **One function per job** ([ADR-0014](adr/0014-lambda-function-per-job.md)): `capture` for the capture URL, `api` for the page, `push` for connections.
+- **One function per job** ([ADR-0014](adr/0014-lambda-function-per-job.md)): `capture` for the capture URL, `api` for the page, `push` for connections, and `fuse`, which shuts every public route when usage passes the spend fuse ([ADR-0017](adr/0017-spend-fuse.md)).
 - Every component reports metrics and logs to CloudWatch (arrows omitted).
 - Table and key design: see [04 detailed design](04-detailed-design.md#key-design).
 
@@ -243,9 +246,10 @@ Before the first run, the maintainer applies `infra/bootstrap` once from their m
 | [0011](adr/0011-terraform-layout-and-state.md) | Terraform: S3 remote state, dev + prod in one account, env folders, bootstrap config | Accepted |
 | [0012](adr/0012-ci-cd-github-actions-oidc.md) | CI/CD: GitHub Actions, OIDC, plan and deploy roles, continuous deployment with smoke tests | Accepted |
 | [0013](adr/0013-observability-cloudwatch.md) | Observability: CloudWatch metrics, structured logs, alarms via SNS | Accepted |
-| [0014](adr/0014-lambda-function-per-job.md) | One Lambda function per job: capture, page API, push connections | Accepted |
+| [0014](adr/0014-lambda-function-per-job.md) | One Lambda function per job: capture, page API, push connections | Accepted, amended by [0017](adr/0017-spend-fuse.md) |
 | [0015](adr/0015-guest-only-no-accounts.md) | Guest-only: no user accounts; the bin is the top-level item | Accepted |
 | [0016](adr/0016-relist-on-reconnect.md) | Re-list the whole bin on reconnect instead of fetching only newer requests | Accepted |
+| [0017](adr/0017-spend-fuse.md) | A spend fuse: a usage alarm shuts every public route | Accepted |
 
 ## Open questions
 

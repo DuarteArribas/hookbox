@@ -1,6 +1,6 @@
 # 02: Requirements
 
-> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) · **Last updated:** 2026-11-18
+> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) · **Last updated:** 2026-11-18
 > Builds on [01-vision.md](01-vision.md).
 
 ## Conventions
@@ -69,6 +69,11 @@
 
 - A guest bin keeps at most the **guest request cap** ([limits](#limits)). When it is full, the oldest request is removed to make room (FIFO eviction).
 - A single IP address can create only a limited number of guest bins per hour ([limits](#limits)). Beyond that, creation is refused with `429 Too Many Requests` and a `Retry-After` header.
+
+**FR-35: Visibility notice**
+*As a visitor, I want to know who can see what I send, so that I don't expose production secrets by accident.*
+
+- The bin page states that everything sent to the capture URL is visible to anyone who has this bin's view token (this browser), is kept until the bin expires, and that production secrets shouldn't be sent ([TM-9](05-threat-model.md#captured-data)).
 
 ### Capture · v0.1
 
@@ -234,7 +239,7 @@
 | **NFR-14** | Compatibility | Current Chrome, Firefox and Safari on desktop. On a 390-pixel-wide phone screen, every v0.1 feature works without horizontal scrolling | `decided` |
 | **NFR-15** | Accessibility | Every action works with the keyboard. Text contrast meets WCAG AA in both themes | `decided` |
 | **NFR-16** | Usability | Essentials first (progressive disclosure): the inspector shows title, summary line and the start of the body without scrolling, at the screen sizes in FR-1. Full headers and tools are one click away | `decided` |
-| **NFR-17** | Security: content | Captured content (bodies, headers, paths) is always displayed as **text**, never interpreted as HTML or script. The page sends a strict Content-Security-Policy that only allows its own scripts | `decided` |
+| **NFR-17** | Security: content | Captured content (bodies, headers, paths) is always displayed as **text**, never interpreted as HTML or script. The page sends a strict Content-Security-Policy that only allows its own scripts and forbids other sites from framing the page ([TM-7](05-threat-model.md#tokens-and-access)) | `decided` |
 
 ### Limits
 
@@ -246,8 +251,9 @@ This table is the single home for every limit. Requirements refer to limits by n
 | Platform request limits | A request reaches Hookbox only if its request line and headers total at most 10,240 bytes, the whole request is at most 10 MB ([API Gateway HTTP API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html)), and the event passed to the function is at most 6 MB ([Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)). Binary bodies are passed base64-encoded, which adds about a third, so the practical body ceiling is about 6 MB for text and 4.5 MB for binary | `constraint` |
 | Rate limit per bin | 10 req/s sustained, bursts of 50 | `decided` |
 | Captures per bin per day | 1,000 | `decided` |
-| Global capture ceiling | Sized in Phase 5 from pricing and free-tier limits | `TBD` |
-| Page API throttle | One shared rate per page route, for all visitors together. Sized in Phase 5 | `TBD` |
+| Global capture ceiling | 10 req/s, bursts of 50, across all bins together: one honest bin's burst fits ([TM-13](05-threat-model.md#volume-and-cost)) | `decided` |
+| Spend fuse | About **$1 of database writes in any hour, or $2 in any 24 hours** (about 1.6 and 3.2 million write units). Past either, every public route is shut until the operator resets it ([ADR-0017](adr/0017-spend-fuse.md)) | `decided` |
+| Page API throttle | One shared rate per page route, for all visitors together: reads 5 req/s (bursts of 20), bin creation 1 req/s (bursts of 5), push tickets 0.5 req/s (bursts of 5), renames and deletes 2 req/s (bursts of 5) ([TM-14, TM-15](05-threat-model.md#volume-and-cost)) | `decided` |
 | Maximum title length | 128 characters, for renamed and detected titles. Longer detected titles are cut. The page shortens titles that don't fit on screen | `decided` |
 | Push time limit | 1 second per capture for notifying open pages ([NFR-2](#non-functional-requirements)). A push cut off by it reaches the page on its next reconnect | `decided` |
 | Capture function timeout | 5 seconds, below common senders' reply timeouts | `decided` |
@@ -274,7 +280,7 @@ This table is the single home for every limit. Requirements refer to limits by n
 
 1. **Honest traffic is tiny.** Around 1,000 captures a day, a hundredth of a request per second. Throughput is not the design problem.
 2. **Abuse is the design problem.** Every per-bin limit can be multiplied by creating more bins. That's why NFR-10 adds a **global ceiling**, which is the only limit an attacker can't multiply.
-3. **The maximum lifetime turns unbounded growth into a ceiling, but a high one.** Without it, a bot could keep its bins alive forever by sending to them. With it, one IP tops out at about 1,680 live bins and 43 GB. The global ceiling (NFR-10) is what brings this down to budget, and a cap on live guest bins per IP may help too (open question 6).
+3. **The maximum lifetime turns unbounded growth into a ceiling, but a high one.** Without it, a bot could keep its bins alive forever by sending to them. With it, one IP tops out at about 1,680 live bins and 43 GB. The global ceiling (NFR-10) limits the rate, and the spend fuse ([ADR-0017](adr/0017-spend-fuse.md)) limits the total. A cap on live guest bins per IP was considered and rejected (open question 6).
 4. **The read side changed.** With push updates (NFR-2), the open page no longer polls, so reads stay close to the number of captures instead of exceeding it. The cost moves to keeping connections open. That trade-off belongs to Phase 3.
 
 ---
@@ -302,7 +308,7 @@ This table is the single home for every limit. Requirements refer to limits by n
 | 3 | ~~When a visitor signs up, does their guest bin carry over into the new account?~~ **Decided:** yes (FR-33). Later withdrawn with accounts (ADR-0015) | Phase 2 |
 | 4 | ~~Account quota size and unit, pin limit, and retention options~~ **Withdrawn:** no accounts (ADR-0015) | Phase 4 |
 | 5 | ~~Are backups needed once accounts keep data long-term?~~ **Withdrawn:** no long-term data without accounts (ADR-0015) | Phase 4 |
-| 6 | Should there be a cap on **live** guest bins per IP (not just creations per hour)? It must not block many people sharing one office or school IP | Phase 5 |
+| 6 | ~~Should there be a cap on **live** guest bins per IP (not just creations per hour)?~~ **Decided:** no. What live bins can cost is bounded by the global ceiling, the ticket throttle and the spend fuse, and a cap would block people sharing one office or school IP ([TM-15](05-threat-model.md#volume-and-cost)) | Phase 5 |
 | 7 | ~~What happens to a guest bin when its visitor signs in to an existing account?~~ **Decided:** a choice if there's room, otherwise it stays a guest bin (FR-33). Later withdrawn with accounts (ADR-0015) | Phase 2 |
 | 8 | ~~FR-30: quota full and every request pinned?~~ **Decided:** pins have their own budget and don't count toward the quota (FR-30). Later withdrawn with accounts (ADR-0015) | Phase 2 |
 

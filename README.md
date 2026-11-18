@@ -83,6 +83,7 @@ docs/
   06-cost-estimate.md     costs and guardrails
   07-risk-register.md     project risks
   backlog.md              milestones M0–M9
+  aws-account.md          AWS account setup and checks
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests

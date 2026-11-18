@@ -11,3 +11,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Project documentation: vision, requirements, architecture with ADRs 0001–0017, detailed design, HTTP API contract (OpenAPI), threat model, cost estimate, risk register and backlog.
 - README, contributing guide, MIT license and this changelog.
 - `.editorconfig`.
+- Pre-commit hooks: file hygiene, a secret scan (gitleaks), Ruff for Python, `terraform fmt` and TFLint, and a block on commits and pushes to `main`.

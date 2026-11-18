@@ -1,0 +1,50 @@
+# Contributing
+
+## Setup
+
+Follow [Setup in the README](README.md#setup). Install the pre-commit hooks once they exist (milestone M0), so formatting, linting and the secret scan run before every commit.
+
+## Work items
+
+- Work is planned in [docs/backlog.md](docs/backlog.md) as items `M<milestone>-<n>`, grouped into GitHub milestones.
+- Each item becomes a GitHub issue when its milestone starts. The issue title starts with the item ID, for example `M0-1: README`.
+- Anything not in the backlog needs a requirement or an ADR first.
+
+## Branches
+
+- `main` is always releasable. Nothing is pushed to it directly.
+- Create a short-lived branch from an up-to-date `main`, named `<type>/<item>-<short-description>`:
+  - `feat/m3-4-rate-counters`
+  - `docs/m0-1-readme`
+- Types are the same as commit types (below).
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/): `<type>(<optional scope>): <summary>`, in the imperative and in lowercase.
+
+| Type | For |
+| --- | --- |
+| `feat` | A new capability |
+| `fix` | A bug fix |
+| `docs` | Documentation only |
+| `refactor` | A code change that neither fixes a bug nor adds a feature |
+| `test` | Adding or fixing tests |
+| `chore` | Tooling, dependencies, housekeeping |
+| `ci` | The CI/CD pipeline |
+
+Examples: `feat(capture): add per-bin rate counters`, `docs(readme): add setup steps`.
+
+Explain *why* in the commit body when the summary alone doesn't make it clear.
+
+## Pull requests
+
+1. **One backlog item per pull request.** Keep pull requests small. Tiny, related, low-risk items (for example, several short docs) may share one pull request if its description says so.
+2. **Title:** a Conventional Commit summary. It becomes the commit on `main`.
+3. **Description:** what changed, why, how it was tested, and `Closes #<issue>`.
+4. **Checks:** formatters, linters and tests pass locally and in CI.
+5. **Docs:** update every document the change affects, in the same pull request. ADRs are never edited after they are merged: a changed decision gets a new ADR. Add user-visible changes to `CHANGELOG.md` under `[Unreleased]`.
+6. **Review**, then **squash merge**, so `main` gets one commit per pull request. Delete the branch afterwards.
+
+## Security
+
+Never commit secrets or real captured data. Report a vulnerability privately to the maintainer instead of opening a public issue.

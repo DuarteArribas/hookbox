@@ -82,7 +82,7 @@ Assumptions from the [capacity estimate](02-requirements.md#capacity-estimate-ba
 
 This is within [NFR-11](02-requirements.md#non-functional-requirements) (≤ $1/month). The rate-limit counters are about a fifth of the capture cost, and that's the price of having them.
 
-**On the AWS Free plan:** nothing is charged, and $0.40 a month barely touches the $100 sign-up credit. The plan still ends after six months ([AWS docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)). To keep Hookbox running after that, the account must move to the Paid plan before then.
+**On the AWS Free plan:** nothing is charged, and $0.40 a month barely touches the $100 sign-up credit. The plan still ends after six months ([AWS docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)). Hookbox runs on the Free plan only, so it ends when the plan ends ([R-3](07-risk-register.md#risks)).
 
 ## Worst cases
 

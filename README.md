@@ -1,0 +1,106 @@
+# Hookbox
+
+A webhook inbox. Open the page, get a private capture URL, point a webhook sender at it, and watch every request it sends arrive in your browser within about a second, in full.
+
+Hookbox **records** requests so you can understand a webhook before writing the code that handles it. It never acts on them or forwards them.
+
+> **Status:** design complete, implementation starting (milestone M0). Nothing is deployed yet. See the [roadmap](#roadmap).
+
+## Features (v0.1)
+
+- **Instant capture URL**, with no sign-up. The bin belongs to the browser that created it.
+- **Captures any request:** any method, any sub-path, headers and body exactly as sent.
+- **Live inbox:** new requests appear without a refresh, marked unread.
+- **Inspector:** a readable title, sender badges (GitHub, Stripe, …), a formatted body, a header table, and "retry of" labels for redelivered webhooks.
+- **Copy as `curl`**, to replay a request against your own code.
+- **Private and temporary:** bins expire after 24 hours without activity, or after 7 days at most.
+- **Cheap and safe to run in public:** rate limits, a global ceiling and an automatic spend fuse.
+
+The full list is in [docs/02-requirements.md](docs/02-requirements.md).
+
+## How it works
+
+A serverless application on AWS (us-east-1):
+
+- **React single-page app** served from S3 through CloudFront.
+- **API Gateway** HTTP API and WebSocket API in front of four **Lambda** functions:
+  - `capture` stores incoming webhooks.
+  - `api` serves the page.
+  - `push` registers live connections.
+  - `fuse` shuts the public routes if usage spikes.
+- **DynamoDB**, one table, with expiry by TTL.
+- **CloudWatch** for logs, metrics and alarms.
+- Everything is defined in **Terraform**, and delivered by **GitHub Actions** through OIDC (no stored AWS keys).
+
+Architecture: [docs/03-architecture.md](docs/03-architecture.md). Every decision and its trade-offs: [docs/adr/](docs/adr/).
+
+## Prerequisites
+
+Added as each milestone needs them:
+
+| Tool | Used for | From milestone |
+| --- | --- | --- |
+| Git, GitHub CLI (`gh`) | Source control, issues, pull requests | M0 |
+| [uv](https://docs.astral.sh/uv/) | Python version, virtual environment, dependencies | M0 |
+| Node.js (LTS) | Frontend build and tooling | M0 |
+| Terraform | Infrastructure | M2 |
+| AWS CLI | Deploying and inspecting AWS resources | M2 |
+
+## Setup
+
+*Not yet available. Added in milestone M0 (tooling) and M2 (infrastructure).*
+
+## Usage
+
+*Not yet available. The first usable version is the v0.1 release.*
+
+## Configuration
+
+*None yet.* Configuration values will be listed in `.env.example`, and limits are defined in [docs/02-requirements.md](docs/02-requirements.md#limits).
+
+## Project structure
+
+```text
+docs/
+  01-vision.md            problem, goals, scope
+  02-requirements.md      functional and non-functional requirements, limits
+  03-architecture.md      context, containers, main flows
+  04-detailed-design.md   data model, API, errors, flows
+  05-threat-model.md      threats and mitigations
+  06-cost-estimate.md     costs and guardrails
+  07-risk-register.md     project risks
+  backlog.md              milestones M0–M9
+  adr/                    architecture decision records
+  api/openapi.yaml        HTTP API contract
+```
+
+Code folders (`app/`, `web/`, `infra/`) are added from M0 onwards.
+
+## Tests
+
+*None yet.* Each milestone adds its tests. How to run them will be documented here.
+
+## Roadmap
+
+| Milestone | Scope |
+| --- | --- |
+| **M0** | Repository foundations, AWS account |
+| M1 | A first Lambda, by hand |
+| M2 | Terraform basics |
+| M3 | Capture path, with cost guardrails |
+| M4 | Page API |
+| M5 | Frontend |
+| M6 | Live push |
+| M7 | CI/CD |
+| M8 | Terraform module and prod environment |
+| M9 | Observability, then the **v0.1** release |
+
+Details in [docs/backlog.md](docs/backlog.md). After v0.1: signature verification and custom responses (v0.2).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)

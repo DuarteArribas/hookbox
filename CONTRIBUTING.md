@@ -44,8 +44,9 @@ Explain *why* in the commit body when the summary alone doesn't make it clear.
 2. **Title:** a Conventional Commit summary. It becomes the commit on `main`.
 3. **Description:** what changed, why, how it was tested, and `Closes #<issue>`.
 4. **Checks:** formatters, linters and tests pass locally and in CI.
-5. **Docs:** update every document the change affects, in the same pull request. ADRs are never edited after they are merged: a changed decision gets a new ADR. Add user-visible changes to `CHANGELOG.md` under `[Unreleased]`.
-6. **Review**, then **squash merge**, so `main` gets one commit per pull request. Delete the branch afterwards.
+5. **Dependencies:** a pull request that adds a package manager (for example the first `package.json`) also adds its entry to [`.github/dependabot.yml`](.github/dependabot.yml).
+6. **Docs:** update every document the change affects, in the same pull request. ADRs are never edited after they are merged: a changed decision gets a new ADR. Add user-visible changes to `CHANGELOG.md` under `[Unreleased]`.
+7. **Review**, then **squash merge**, so `main` gets one commit per pull request. Delete the branch afterwards.
 
 ## Security
 

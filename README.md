@@ -85,6 +85,7 @@ docs/
   backlog.md              milestones M0–M9
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
+.github/dependabot.yml    automated dependency update pull requests
 scripts/hooks/            Git hook scripts used by pre-commit
 .pre-commit-config.yaml   checks run before each commit and push
 ruff.toml                 Python linter and formatter settings

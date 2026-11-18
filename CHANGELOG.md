@@ -14,3 +14,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Pre-commit hooks: file hygiene, a secret scan (gitleaks), Ruff for Python, `terraform fmt` and TFLint, and a block on commits and pushes to `main`.
 - Dependabot: weekly update pull requests for the pre-commit hooks, and dependency alerts.
 - AWS account setup and checks (`docs/aws-account.md`), and ADR-0018 on the kind of AWS account.
+- Day-to-day AWS access: an IAM user with MFA and the AWS CLI through `aws login`, with no access keys.

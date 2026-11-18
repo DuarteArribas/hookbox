@@ -43,8 +43,8 @@ Added as each milestone needs them:
 | Git, GitHub CLI (`gh`) | Source control, issues, pull requests | M0 |
 | [uv](https://docs.astral.sh/uv/) | Python version, virtual environment, dependencies | M0 |
 | [pre-commit](https://pre-commit.com/) | Formatters, linters and the secret scan before each commit | M0 |
+| AWS CLI 2.32 or later | Signing in to AWS (`aws login`), deploying and inspecting resources | M0 |
 | Terraform, [TFLint](https://github.com/terraform-linters/tflint) | Infrastructure, and its linter | M2 |
-| AWS CLI | Deploying and inspecting AWS resources | M2 |
 | Node.js (LTS) | Frontend build and tooling | M5 |
 
 ## Setup
@@ -60,6 +60,8 @@ From then on, every commit runs the checks in [`.pre-commit-config.yaml`](.pre-c
 ```sh
 pre-commit run --all-files
 ```
+
+To work with AWS, sign in with `aws login`; the CLI then uses short-term credentials and no access keys. The account and identities are described in [docs/aws-account.md](docs/aws-account.md).
 
 Infrastructure setup is added in milestone M2.
 

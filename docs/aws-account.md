@@ -37,5 +37,34 @@ All twelve returned `OK` on 2026-11-18. The check shows each service can be reac
 
 - **MFA:** a passkey ([TM-18](05-threat-model.md#the-aws-account-and-the-pipeline)). Root sign-in needs the password and the passkey.
 - **No access keys.**
-- **Use:** only for tasks that need root. Day-to-day work uses a separate identity.
+- **Use:** only for tasks that need root. Day-to-day work uses the IAM user below.
 - **Recovery:** if the passkey is lost, AWS recovers root access through the root email address and the contact phone number, so both must stay current.
+
+## Day-to-day identity
+
+- **An IAM user** in the group `admins`, which has the AWS managed policy `AdministratorAccess`. It signs in to the console with a password and a passkey (MFA), through the account's sign-in URL, which uses an account alias.
+- **No access keys**, for this user or root. IAM Identity Center isn't used: it needs AWS Organizations, which would end the Free plan.
+- **Billing access:** "IAM user and role access to Billing information" is activated, so the IAM user can see billing and create budgets without root.
+
+### AWS CLI
+
+The CLI uses short-term credentials from the console sign-in, never access keys ([AWS docs](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)). It needs AWS CLI 2.32.0 or later.
+
+```sh
+aws login
+```
+
+Sign in as the IAM user in the browser window that opens. The credentials last 15 minutes and are refreshed automatically for up to 12 hours; after that, run `aws login` again. `aws logout` ends the session.
+
+### Check the identities
+
+```sh
+aws sts get-caller-identity
+aws iam get-account-summary --query 'SummaryMap.[AccountMFAEnabled,AccountAccessKeysPresent]'
+```
+
+- The first shows `user/<name>`: the CLI acts as the IAM user, not root.
+- The second prints `[1, 0]`: root has MFA, and root has no access keys.
+- `~/.aws/` has no `credentials` file.
+
+All passed on 2026-11-18.

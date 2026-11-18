@@ -250,6 +250,7 @@ Before the first run, the maintainer applies `infra/bootstrap` once from their m
 | [0015](adr/0015-guest-only-no-accounts.md) | Guest-only: no user accounts; the bin is the top-level item | Accepted |
 | [0016](adr/0016-relist-on-reconnect.md) | Re-list the whole bin on reconnect instead of fetching only newer requests | Accepted |
 | [0017](adr/0017-spend-fuse.md) | A spend fuse: a usage alarm shuts every public route | Accepted |
+| [0018](adr/0018-classic-aws-account.md) | A classic AWS account ("Sign up for AWS (advanced)") on the Free plan | Accepted |
 
 ## Open questions
 

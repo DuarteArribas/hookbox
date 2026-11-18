@@ -1,6 +1,6 @@
 # 07: Risk register
 
-> **Phase:** 5, Security and risk · **Status:** Draft, in progress · **Last updated:** 2026-11-18
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-18
 > Deliberate attacks are in the [threat model](05-threat-model.md). This register covers everything else that could hurt the project.
 
 ## Conventions

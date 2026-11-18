@@ -1,6 +1,6 @@
 # 06: Cost estimate
 
-> **Phase:** 5, Security and risk · **Status:** Draft, in progress · **Last updated:** 2026-11-18
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-18
 > Builds on the [capacity estimate](02-requirements.md#capacity-estimate-back-of-the-envelope), the [limits](02-requirements.md#limits) and the [key design](04-detailed-design.md#key-design). Recompute when a price, a limit or the key design changes.
 
 ## Conventions

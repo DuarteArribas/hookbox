@@ -1,6 +1,6 @@
 # 05: Threat model
 
-> **Phase:** 5, Security and risk · **Status:** Draft, in progress · **Last updated:** 2026-11-18
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-18
 > Builds on [03-architecture.md](03-architecture.md) and [04-detailed-design.md](04-detailed-design.md). Covers v0.1. Later versions get their own review.
 
 ## Conventions

@@ -1,7 +1,7 @@
 # Dependabot version updates: pull requests that bump pinned versions.
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 # Each package manager gets an entry when its first files are added
-# (uv in M1, terraform in M2, npm in M5, github-actions in M7).
+# (terraform in M2, uv in M3, npm in M5, github-actions in M7).
 
 version: 2
 

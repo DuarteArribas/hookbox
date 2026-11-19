@@ -1,6 +1,7 @@
 # Ruff: Python linter and formatter. https://docs.astral.sh/ruff/
 
-# The Lambda Python runtime. Confirmed when the first function is written (M1).
+# The Lambda Python runtime is 3.15. Raised to match with the first Python code (M3),
+# once the pinned Ruff version supports it.
 target-version = "py313"
 line-length = 100
 

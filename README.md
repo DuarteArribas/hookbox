@@ -95,7 +95,7 @@ ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings
 ```
 
-Code folders (`app/`, `web/`, `infra/`) are added from M1 onwards.
+Code folders are added from M2 onwards: `infra/` in M2, `app/` in M3, `web/` in M5.
 
 ## Tests
 

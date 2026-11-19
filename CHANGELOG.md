@@ -17,3 +17,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Day-to-day AWS access: an IAM user with MFA and the AWS CLI through `aws login`, with no access keys.
 - Billing alert: a $1 monthly AWS budget that excludes credits, with forecast and actual email alerts.
 - Terraform layout: `infra/bootstrap` and `infra/envs/dev`, with the AWS provider pinned and default tags; TFLint AWS rules.
+- Terraform state bucket (versioned, encrypted, private, HTTPS only, old versions expire after 90 days), and the budget managed by Terraform. Dependabot updates for the Terraform providers.

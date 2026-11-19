@@ -71,7 +71,13 @@ Infrastructure setup is added in milestone M2.
 
 ## Configuration
 
-*None yet.* Configuration values will be listed in `.env.example`, and limits are defined in [docs/02-requirements.md](docs/02-requirements.md#limits).
+Values that must stay out of the repository go in git-ignored files, each with a committed example:
+
+| File | Holds |
+| --- | --- |
+| `infra/bootstrap/terraform.tfvars` | `alert_email`: where budget alerts go. Copy [`terraform.tfvars.example`](infra/bootstrap/terraform.tfvars.example) |
+
+Limits are defined in [docs/02-requirements.md](docs/02-requirements.md#limits).
 
 ## Project structure
 

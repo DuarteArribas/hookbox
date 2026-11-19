@@ -90,4 +90,4 @@ aws budgets describe-budgets --account-id "$(aws sts get-caller-identity --query
 aws budgets describe-notifications-for-budget --account-id "$(aws sts get-caller-identity --query Account --output text)" --budget-name hookbox-monthly --query 'Notifications[].[NotificationType,Threshold]'
 ```
 
-Expect `hookbox-monthly`, a limit of `1.0`, `includeCredit: false`, and the notifications `ACTUAL 100` and `FORECASTED 100`. Created and checked on 2026-11-18, with the AWS CLI as the IAM user. Terraform's `bootstrap` takes it over in milestone M2 ([NFR-13](02-requirements.md#non-functional-requirements)).
+Expect `hookbox-monthly`, a limit of `1.0`, `includeCredit: false`, and the notifications `ACTUAL 100` and `FORECASTED 100`. Created and checked on 2026-11-18, with the AWS CLI as the IAM user. Since milestone M2 it's managed by Terraform, in [`infra/bootstrap/budget.tf`](../infra/bootstrap/budget.tf) ([NFR-13](02-requirements.md#non-functional-requirements)); the alert email comes from the git-ignored `terraform.tfvars`.

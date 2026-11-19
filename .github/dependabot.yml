@@ -1,7 +1,7 @@
 # Dependabot version updates: pull requests that bump pinned versions.
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 # Each package manager gets an entry when its first files are added
-# (terraform in M2, uv in M3, npm in M5, github-actions in M7).
+# (uv in M3, npm in M5, github-actions in M7).
 
 version: 2
 
@@ -15,4 +15,17 @@ updates:
       prefix: chore(deps)
     groups:
       pre-commit-hooks:
+        patterns: ["*"]
+
+  # AWS provider versions, through each root's .terraform.lock.hcl.
+  - package-ecosystem: terraform
+    directories:
+      - /infra/bootstrap
+      - /infra/envs/dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      terraform-providers:
         patterns: ["*"]

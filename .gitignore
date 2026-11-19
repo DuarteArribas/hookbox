@@ -11,6 +11,10 @@ dist/
 .terraform/
 *.tfstate
 *.tfstate.*
+# Variable values can be private (emails, IDs): commit only *.tfvars.example
+*.tfvars
+# Saved plans contain every value, including private ones
+*.tfplan
 
 # Local environment values: copy .env.example instead
 .env

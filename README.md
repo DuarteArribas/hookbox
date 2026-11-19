@@ -44,7 +44,7 @@ Added as each milestone needs them:
 | [uv](https://docs.astral.sh/uv/) | Python version, virtual environment, dependencies | M0 |
 | [pre-commit](https://pre-commit.com/) | Formatters, linters and the secret scan before each commit | M0 |
 | AWS CLI 2.32 or later | Signing in to AWS (`aws login`), deploying and inspecting resources | M0 |
-| Terraform, [TFLint](https://github.com/terraform-linters/tflint) | Infrastructure, and its linter | M2 |
+| Terraform 1.15 or later, [TFLint](https://github.com/terraform-linters/tflint) | Infrastructure, and its linter | M2 |
 | Node.js (LTS) | Frontend build and tooling | M5 |
 
 ## Setup
@@ -89,13 +89,16 @@ docs/
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests
+infra/
+  bootstrap/              prerequisites for remote state and CI (local state)
+  envs/dev/               the dev environment
 scripts/hooks/            Git hook scripts used by pre-commit
 .pre-commit-config.yaml   checks run before each commit and push
 ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings
 ```
 
-Code folders are added from M2 onwards: `infra/` in M2, `app/` in M3, `web/` in M5.
+`app/` (the functions) is added in M3, `modules/` under `infra/` in M3, and `web/` in M5.
 
 ## Tests
 

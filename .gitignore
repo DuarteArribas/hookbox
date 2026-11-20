@@ -2,6 +2,7 @@
 .venv/
 __pycache__/
 .ruff_cache/
+.uv-cache/
 
 # Node dependencies and build output
 node_modules/

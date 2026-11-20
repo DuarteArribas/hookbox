@@ -1,7 +1,7 @@
 # Dependabot version updates: pull requests that bump pinned versions.
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 # Each package manager gets an entry when its first files are added
-# (uv in M3, npm in M5, github-actions in M7).
+# (npm in M5, github-actions in M7).
 
 version: 2
 
@@ -28,4 +28,15 @@ updates:
       prefix: chore(deps)
     groups:
       terraform-providers:
+        patterns: ["*"]
+
+  # Python dev dependencies (the Lambda runtime provides boto3), through uv.lock.
+  - package-ecosystem: uv
+    directory: /app
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      python:
         patterns: ["*"]

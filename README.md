@@ -130,6 +130,10 @@ docs/
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests
+app/
+  src/hookbox/            the Lambda functions' code (capture.py, shared modules)
+  tests/                  pytest tests, against an in-memory fake DynamoDB (moto)
+  scripts/                dev-only helpers
 infra/
   bootstrap/              prerequisites for remote state and CI (local state)
   envs/dev/               the dev environment
@@ -139,11 +143,23 @@ ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings
 ```
 
-`app/` (the functions) is added in M3, `web/` in M5, and `infra/modules/` in M8, when the dev resources are extracted into a module shared with prod.
+`web/` is added in M5, and `infra/modules/` in M8, when the dev resources are extracted into a module shared with prod.
 
 ## Tests
 
-*None yet.* Each milestone adds its tests. How to run them will be documented here.
+The Python tests run offline, against a fake DynamoDB in memory, so they need no AWS access:
+
+```sh
+uv run --directory app pytest
+```
+
+The first run creates `app/.venv` with Python 3.15 and the dev dependencies from `app/uv.lock`.
+
+To try capture against the real dev table, create a bin with the dev-only script (after `aws login`):
+
+```sh
+uv run --directory app python scripts/create_dev_bin.py hookbox-dev-data
+```
 
 ## Roadmap
 

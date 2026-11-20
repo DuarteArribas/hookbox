@@ -1,0 +1,22 @@
+[project]
+name = "hookbox"
+version = "0.1.0"
+description = "Hookbox Lambda functions"
+requires-python = ">=3.15"
+# No runtime dependencies: the Lambda Python runtime already includes boto3.
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "boto3>=1.40",
+  "moto[dynamodb]>=5.1",
+  "pytest>=8.4",
+]
+
+[tool.uv]
+# Not an installable package: the code is zipped from src/ for Lambda (M3-10).
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

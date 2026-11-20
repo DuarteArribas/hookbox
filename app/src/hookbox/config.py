@@ -1,0 +1,27 @@
+"""Limits and settings, from docs/02-requirements.md#limits."""
+
+import os
+
+MAX_BODY_BYTES = 256 * 1024  # Maximum body size (FR-7)
+
+# Per-bin capture counters: (window code, window seconds, maximum).
+# Two windows approximate "10 per second, bursts of 50" (04 rate limits).
+CAPTURE_LIMITS = (
+    ("S", 1, 50),
+    ("M", 60, 600),
+    ("D", 86_400, 1_000),
+)
+
+# AWS SDK calls give up quickly so capture can still answer 503 (04 timeouts).
+SDK_CONNECT_TIMEOUT_S = 1
+SDK_READ_TIMEOUT_S = 2
+SDK_MAX_ATTEMPTS = 2
+
+
+def table_name() -> str:
+    return os.environ["TABLE_NAME"]
+
+
+GUEST_IDLE_TIMEOUT_S = 24 * 3600  # Guest idle timeout (FR-4)
+GUEST_MAX_LIFETIME_S = 7 * 24 * 3600  # Guest maximum lifetime (FR-4)
+MAX_TITLE_CHARS = 128  # Maximum title length

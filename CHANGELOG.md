@@ -21,3 +21,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Remote state for `infra/envs/dev` in the state bucket, with S3-native locking.
 - README: how to plan, apply and destroy the bootstrap and dev infrastructure.
 - DynamoDB table for dev: single table, on-demand, TTL on `ttl`, and the sparse `byDelivery` index (keys only).
+- Capture function core: finds the bin by capture token (`404` if unknown or expired), counts captures per second, minute and day (`429` with `Retry-After`), and stores each request as a detail then a summary, with bodies over 256 KB truncated. Storage errors reply `503`. Tests run offline with moto.

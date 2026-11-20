@@ -139,7 +139,7 @@ ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings
 ```
 
-`app/` (the functions) is added in M3, `modules/` under `infra/` in M3, and `web/` in M5.
+`app/` (the functions) is added in M3, `web/` in M5, and `infra/modules/` in M8, when the dev resources are extracted into a module shared with prod.
 
 ## Tests
 

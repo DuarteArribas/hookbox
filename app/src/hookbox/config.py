@@ -25,3 +25,4 @@ def table_name() -> str:
 GUEST_IDLE_TIMEOUT_S = 24 * 3600  # Guest idle timeout (FR-4)
 GUEST_MAX_LIFETIME_S = 7 * 24 * 3600  # Guest maximum lifetime (FR-4)
 MAX_TITLE_CHARS = 128  # Maximum title length
+GUEST_REQUEST_CAP = 100  # Guest request cap: oldest removed first (FR-5)

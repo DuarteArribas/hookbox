@@ -20,3 +20,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Terraform state bucket (versioned, encrypted, private, HTTPS only, old versions expire after 90 days), and the budget managed by Terraform. Dependabot updates for the Terraform providers.
 - Remote state for `infra/envs/dev` in the state bucket, with S3-native locking.
 - README: how to plan, apply and destroy the bootstrap and dev infrastructure.
+- DynamoDB table for dev: single table, on-demand, TTL on `ttl`, and the sparse `byDelivery` index (keys only).

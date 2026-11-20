@@ -63,7 +63,42 @@ pre-commit run --all-files
 
 To work with AWS, sign in with `aws login`; the CLI then uses short-term credentials and no access keys. The account and identities are described in [docs/aws-account.md](docs/aws-account.md).
 
-Infrastructure setup is added in milestone M2.
+### Infrastructure
+
+The Terraform code is in `infra/` ([ADR-0011](docs/adr/0011-terraform-layout-and-state.md)). Run every command from the repository root; `-chdir` picks the folder. Sign in with `aws login` first.
+
+Read every plan before applying it, starting with the number of resources to destroy. Saving the plan with `-out` and applying that file applies exactly what was reviewed. Plan files contain every value, so delete them after use; they are git-ignored.
+
+**Bootstrap** holds what must exist before anything else: the state bucket and the budget. It's applied rarely, by hand, and its state is a local file, `infra/bootstrap/terraform.tfstate`, which is git-ignored. Keep a private copy of it after each apply.
+
+Copy `infra/bootstrap/terraform.tfvars.example` to `terraform.tfvars` in the same folder and set `alert_email`. Then:
+
+```sh
+terraform -chdir=infra/bootstrap init
+terraform -chdir=infra/bootstrap plan -out=bootstrap.tfplan
+terraform -chdir=infra/bootstrap apply bootstrap.tfplan
+rm infra/bootstrap/bootstrap.tfplan
+terraform -chdir=infra/bootstrap output state_bucket
+```
+
+In a new AWS account, apply bootstrap first, then put the `state_bucket` output in `infra/envs/dev/backend.tf`.
+
+If bootstrap's state is lost, don't apply: with an empty state, Terraform would create a second bucket and fail on the budget. Bring the existing resources back with `import` blocks, plan until it shows only imports, then apply.
+
+**The dev environment** keeps its state in the state bucket, with locking:
+
+```sh
+terraform -chdir=infra/envs/dev init
+terraform -chdir=infra/envs/dev plan -out=dev.tfplan
+terraform -chdir=infra/envs/dev apply dev.tfplan
+rm infra/envs/dev/dev.tfplan
+```
+
+To delete everything in dev:
+
+```sh
+terraform -chdir=infra/envs/dev destroy
+```
 
 ## Usage
 

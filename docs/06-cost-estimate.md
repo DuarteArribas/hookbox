@@ -33,7 +33,7 @@
 
 ### A capture
 
-Each capture: one HTTP API request, one invocation of `capture` (Arm, 256 MB, about 0.1 s), and these DynamoDB operations ([04](04-detailed-design.md#how-each-pattern-is-answered)):
+Each capture: one HTTP API request, one invocation of `capture` (Arm, 256 MB, about 0.15 s warm and 2.5 s cold, measured in M3-12), and these DynamoDB operations ([04](04-detailed-design.md#how-each-pattern-is-answered)):
 
 | Operation | Typical (7 KB, bin not full) | Worst case (256 KB body, bin full) |
 | --- | --- | --- |
@@ -50,8 +50,8 @@ Each capture: one HTTP API request, one invocation of `capture` (Arm, 256 MB, ab
 | --- | --- | --- |
 | DynamoDB | $0.0000090 | $0.000326 |
 | API Gateway | $0.0000010 | $0.0000010 |
-| Lambda | $0.0000005 | $0.0000009 |
-| **Per capture** | **about $0.00001** | **about $0.00033** |
+| Lambda | $0.0000005 warm, $0.0000085 cold | $0.0000009 |
+| **Per capture** | **about $0.00001 warm, $0.00002 cold** | **about $0.00033** |
 
 **What this shows:** DynamoDB writes dominate, and they grow with body size. Eviction doubles the cost of a large capture, because deleting an item costs as much as writing it. The worst case is about 30 times the typical one.
 
@@ -75,7 +75,7 @@ Assumptions from the [capacity estimate](02-requirements.md#capacity-estimate-ba
 | Pushes | ~30,000 messages | $0.03 |
 | Page calls | ~10,000 | $0.02 |
 | Connection-minutes | ~36,000 | $0.01 |
-| Lambda | ~40,000 invocations, ~1,000 GB-seconds | $0 (free allowance) |
+| Lambda | ~40,000 invocations, ~25,000 GB-seconds (most captures cold) | $0 (free allowance) |
 | Storage | ~14 MB | $0 (free 25 GB) |
 | Logs, alarms | ~15 MB of logs, fewer than 10 alarms | $0 (free allowances) |
 | **Total** | | **about $0.40** |

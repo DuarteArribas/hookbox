@@ -162,6 +162,20 @@ To try capture against the real dev table, create a bin with the dev-only script
 uv run --directory app python scripts/create_dev_bin.py hookbox-dev-data
 ```
 
+To measure capture latency, send rounds of concurrent captures. The first round is mostly cold starts:
+
+```sh
+uv run --directory app python scripts/measure_capture.py https://<api>.execute-api.us-east-1.amazonaws.com/h/<capture token>
+```
+
+Then compare cold and warm invocations, server-side, with this CloudWatch Logs Insights query on `/aws/lambda/hookbox-dev-capture` (results in [ADR-0019](docs/adr/0019-accept-cold-starts.md)):
+
+```text
+filter @type = "REPORT"
+| fields ispresent(@initDuration) as cold, @duration + coalesce(@initDuration, 0) as serverMs
+| stats count(*) as requests, pct(serverMs, 50) as p50, pct(serverMs, 95) as p95, max(serverMs) as worst by cold
+```
+
 ## Roadmap
 
 | Milestone | Scope |

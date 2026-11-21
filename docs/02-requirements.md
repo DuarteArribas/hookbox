@@ -1,6 +1,6 @@
 # 02: Requirements
 
-> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) · **Last updated:** 2026-11-18
+> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) and Phase 7 (NFR-1) · **Last updated:** 2026-11-21
 > Builds on [01-vision.md](01-vision.md).
 
 ## Conventions
@@ -223,7 +223,7 @@
 
 | ID | Category | Requirement | Source |
 | --- | --- | --- | --- |
-| **NFR-1** | Performance | Capture endpoint responds in **p95 < 300 ms**, measured on the server. To be checked in Phase 3 against cold-start times, which may dominate at low traffic | `estimate` |
+| **NFR-1** | Performance | Capture endpoint, measured on the server: **warm p95 < 300 ms**. Cold starts take about 2.5 s at p95 and are accepted ([ADR-0019](adr/0019-accept-cold-starts.md)); at low traffic, most captures are cold. *Restated in Phase 7 from the M3-12 measurements: warm p95 162 ms, cold p95 2,473 ms* | `decided` |
 | **NFR-2** | Freshness | A captured request appears on an open bin page **within 1 s (p95)**. This requires the server to push updates to the browser | `decided` |
 | **NFR-3** | Performance | Loading the inbox: **p95 < 500 ms** | `decided` |
 | **NFR-4** | Availability | Capture endpoint: **99.5%** successful responses per calendar month (error budget ≈ 3.6 h). The web page: best effort | `decided` |

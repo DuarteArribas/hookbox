@@ -251,6 +251,7 @@ Before the first run, the maintainer applies `infra/bootstrap` once from their m
 | [0016](adr/0016-relist-on-reconnect.md) | Re-list the whole bin on reconnect instead of fetching only newer requests | Accepted |
 | [0017](adr/0017-spend-fuse.md) | A spend fuse: a usage alarm shuts every public route | Accepted |
 | [0018](adr/0018-classic-aws-account.md) | A classic AWS account ("Sign up for AWS (advanced)") on the Free plan | Accepted |
+| [0019](adr/0019-accept-cold-starts.md) | Keep serverless capture and accept cold starts (reviews 0002's reversal trigger) | Accepted |
 
 ## Open questions
 

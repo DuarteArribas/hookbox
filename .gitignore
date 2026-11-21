@@ -16,6 +16,8 @@ dist/
 *.tfvars
 # Saved plans contain every value, including private ones
 *.tfplan
+# Lambda zips built by Terraform
+.build/
 
 # Local environment values: copy .env.example instead
 .env

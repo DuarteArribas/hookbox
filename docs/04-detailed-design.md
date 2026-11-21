@@ -196,6 +196,8 @@ The HTTP API is specified in [api/openapi.yaml](api/openapi.yaml) (OpenAPI 3.1).
 | `DELETE /bins/{binId}/requests/{requestId}` | Page | AP-19 |
 | `POST /bins/{binId}/tickets` | Page | AP-23 |
 
+Both capture URL shapes are served by **one** API Gateway route, `ANY /h/{proxy+}`, and `capture` splits the token from the sub-path itself. API Gateway throttles each route separately, so two routes would each get the global capture ceiling and double it ([NFR-10](02-requirements.md#non-functional-requirements)); one route keeps it a single shared limit.
+
 `GET /bins/{binId}` restarts the idle timer, because opening the page counts as activity (FR-4). It changes only a bookkeeping time, not anything the visitor sees as data, in the same way as a "last seen" time.
 
 ### WebSocket messages

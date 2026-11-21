@@ -111,6 +111,7 @@ Values that must stay out of the repository go in git-ignored files, each with a
 | File | Holds |
 | --- | --- |
 | `infra/bootstrap/terraform.tfvars` | `alert_email`: where budget alerts go. Copy [`terraform.tfvars.example`](infra/bootstrap/terraform.tfvars.example) |
+| `infra/envs/dev/terraform.tfvars` | `alert_email`: subscribed to the alarm topic (spend fuse and, later, alarms). Copy [`terraform.tfvars.example`](infra/envs/dev/terraform.tfvars.example) and confirm the subscription email AWS sends |
 
 Limits are defined in [docs/02-requirements.md](docs/02-requirements.md#limits).
 

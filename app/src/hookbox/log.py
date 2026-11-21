@@ -21,6 +21,7 @@ ALLOWED_FIELDS = frozenset(
         "evicted",
         "error",
         "awsRequestId",
+        "apiId",
     }
 )
 

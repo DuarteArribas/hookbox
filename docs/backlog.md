@@ -120,7 +120,7 @@ The capture URL is the first public endpoint, so the **cost guardrails ship with
 
 | Item | Done when | Refs |
 | --- | --- | --- |
-| M9-1 | Alarms for errors, latency and throttling per endpoint, alerting within 5 minutes | [NFR-12](02-requirements.md#non-functional-requirements), [ADR-0013](adr/0013-observability-cloudwatch.md) |
+| M9-1 | Alarms for errors, latency and throttling per endpoint, alerting within 5 minutes, including errors in `fuse` itself (a fuse that fails to trip is otherwise silent) | [NFR-12](02-requirements.md#non-functional-requirements), [ADR-0013](adr/0013-observability-cloudwatch.md) |
 | M9-2 | A dashboard, and log retention on every log group | [ADR-0013](adr/0013-observability-cloudwatch.md) |
-| M9-3 | A runbook: resetting the fuse, reading the alarms, the common failures | [ADR-0017](adr/0017-spend-fuse.md) |
+| M9-3 | A runbook: resetting the fuse (only once both fuse alarms are back to OK, since alarm actions fire on state changes only), reading the alarms, the common failures | [ADR-0017](adr/0017-spend-fuse.md) |
 | M9-4 | v0.1 release: `CHANGELOG.md` updated, tag `v0.1.0` | — |

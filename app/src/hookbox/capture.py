@@ -41,7 +41,7 @@ def handler(event, context):
 
 
 def capture(event: dict, table, now_ms: int) -> dict:
-    token = (event.get("pathParameters") or {}).get("captureToken", "")
+    token, _ = split_capture_path(event)
     bin_ = find_bin(table, token, now_ms)
     if bin_ is None:
         log("capture", status=404)  # never log the token
@@ -75,6 +75,14 @@ def capture(event: dict, table, now_ms: int) -> dict:
         latencyMs=int(time.time() * 1000) - now_ms,
     )
     return ok({"ok": True})
+
+
+def split_capture_path(event: dict) -> tuple[str, str]:
+    """The route is `ANY /h/{proxy+}` (one route, so one shared ceiling):
+    `proxy` is "<token>" or "<token>/<sub path>"."""
+    proxy = (event.get("pathParameters") or {}).get("proxy", "")
+    token, _, sub_path = proxy.partition("/")
+    return token, sub_path
 
 
 def find_bin(table, token: str, now_ms: int) -> dict | None:
@@ -138,8 +146,8 @@ def store_request(table, bin_: dict, event: dict, now_ms: int) -> dict:
         header_pairs.append(["cookie", "; ".join(event["cookies"])])
 
     # The path below the capture URL only: the token never leaves the pointer item.
-    sub_path = (event.get("pathParameters") or {}).get("subPath")
-    path = f"/{sub_path}" if sub_path else "/"
+    _, sub_path = split_capture_path(event)
+    path = f"/{sub_path}"
 
     bin_id = bin_["binId"]
     detected = senders.detect(http["method"], path, headers, body, truncated)

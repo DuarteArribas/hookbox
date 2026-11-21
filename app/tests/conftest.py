@@ -75,9 +75,8 @@ def make_event(
     now_ms=NOW_MS,
 ) -> dict:
     """An HTTP API (payload format 2.0) event, as API Gateway sends it."""
-    path_parameters = {"captureToken": token}
-    if sub_path:
-        path_parameters["subPath"] = sub_path
+    # The deployed route is ANY /h/{proxy+} (infra/envs/dev/http_api.tf).
+    path_parameters = {"proxy": f"{token}/{sub_path}" if sub_path else token}
     event = {
         "version": "2.0",
         "rawPath": f"/h/{token}" + (f"/{sub_path}" if sub_path else ""),

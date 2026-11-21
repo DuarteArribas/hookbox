@@ -8,5 +8,10 @@ terraform {
       # 6.23+ reads `aws login` credentials. "~>" allows 6.x, never 7.0.
       version = "~> 6.23"
     }
+    # Zips the function code for Lambda.
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
   }
 }

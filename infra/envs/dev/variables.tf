@@ -16,3 +16,9 @@ variable "fuse_write_units_per_day" {
   type        = number
   default     = 3200000
 }
+
+variable "page_origins" {
+  description = "Origins allowed to call the page API from a browser (CORS). The site's address is added in M5."
+  type        = list(string)
+  default     = ["http://localhost:5173"] # the frontend dev server
+}

@@ -29,9 +29,13 @@ def problem(kind: str, detail: str | None = None, headers: dict | None = None) -
     }
 
 
-def ok(payload: dict) -> dict:
+def ok(payload: dict, status: int = 200) -> dict:
     return {
-        "statusCode": 200,
+        "statusCode": status,
         "headers": {"content-type": "application/json"},
         "body": json.dumps(payload),
     }
+
+
+def no_content() -> dict:
+    return {"statusCode": 204, "headers": {}, "body": ""}

@@ -168,6 +168,8 @@ paths:
                 $ref: '#/components/schemas/Bin'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
     delete:
       tags: [bins]
       operationId: deleteBin
@@ -181,6 +183,8 @@ paths:
           description: Deleted
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 
   /bins/{binId}/requests:
     parameters:
@@ -234,6 +238,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
     delete:
       tags: [requests]
       operationId: deleteAllRequests
@@ -244,6 +250,8 @@ paths:
           description: Deleted
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 
   /bins/{binId}/requests/{requestId}:
     parameters:
@@ -266,6 +274,8 @@ paths:
                 $ref: '#/components/schemas/CapturedRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
     patch:
       tags: [requests]
       operationId: renameRequest
@@ -296,6 +306,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
     delete:
       tags: [requests]
       operationId: deleteRequest
@@ -305,6 +317,8 @@ paths:
           description: Deleted
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 
   /bins/{binId}/tickets:
     parameters:
@@ -315,7 +329,8 @@ paths:
       summary: Get a ticket for the live connection
       description: |
         Returns a single-use ticket, valid for a few seconds, to open the
-        WebSocket connection with `?ticket=...` (ADR-0006).
+        WebSocket connection with `?ticket=...` (ADR-0006). Replies `503` while
+        the WebSocket API isn't deployed.
       responses:
         '201':
           description: Ticket created
@@ -336,6 +351,8 @@ paths:
                     description: The WebSocket URL to connect to, ticket included
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 

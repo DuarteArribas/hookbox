@@ -22,6 +22,7 @@ ALLOWED_FIELDS = frozenset(
         "error",
         "awsRequestId",
         "apiId",
+        "route",
     }
 )
 

@@ -1,10 +1,20 @@
-# The HTTP API in front of the functions (ADR-0002). For now, capture only;
-# the page routes come in M4.
+# The HTTP API in front of the functions (ADR-0002): capture's route here, the
+# page routes in api.tf.
 
 resource "aws_apigatewayv2_api" "http" {
   name            = "${local.name_prefix}-http"
   protocol_type   = "HTTP"
   ip_address_type = "ipv4" # IPv4 only: per-IP limits assume one address per client (Phase 5)
+
+  # The page is served from another origin (M5), so the browser needs the API's
+  # permission to call it. API Gateway answers the CORS preflight itself.
+  cors_configuration {
+    allow_origins  = var.page_origins
+    allow_methods  = ["GET", "POST", "PATCH", "DELETE"]
+    allow_headers  = ["authorization", "content-type", "idempotency-key"]
+    expose_headers = ["retry-after"]
+    max_age        = 3600
+  }
 }
 
 resource "aws_apigatewayv2_integration" "capture" {
@@ -38,6 +48,16 @@ resource "aws_apigatewayv2_stage" "default" {
     route_key              = aws_apigatewayv2_route.capture.route_key
     throttling_rate_limit  = local.capture_ceiling.rate
     throttling_burst_limit = local.capture_ceiling.burst
+  }
+
+  # The page API throttle: one block per page route, from its throttle class.
+  dynamic "route_settings" {
+    for_each = aws_apigatewayv2_route.page
+    content {
+      route_key              = route_settings.value.route_key
+      throttling_rate_limit  = local.page_throttles[local.page_routes[route_settings.key]].rate
+      throttling_burst_limit = local.page_throttles[local.page_routes[route_settings.key]].burst
+    }
   }
 
   # Access logs with no request headers, query strings or paths: paths hold

@@ -180,6 +180,7 @@ The HTTP API is specified in [api/openapi.yaml](api/openapi.yaml) (OpenAPI 3.1).
 - **Errors** use Problem Details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), media type `application/problem+json`, on every endpoint including capture.
 - **Retry-safe creation** uses an `Idempotency-Key` header ([key design rules](#rules)).
 - **Bodies travel as base64** in JSON, because they can be binary. The page decodes and formats them.
+- **The capture URL** returned to the page is built from the domain the page called (`requestContext.domainName`), so it needs no configuration and follows the API's address.
 
 ### Routes
 

@@ -1,6 +1,6 @@
 # 02: Requirements
 
-> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) and Phase 7 (NFR-1) · **Last updated:** 2026-11-21
+> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) and Phase 7 (NFR-1, limits) · **Last updated:** 2026-11-23
 > Builds on [01-vision.md](01-vision.md).
 
 ## Conventions
@@ -259,6 +259,8 @@ This table is the single home for every limit. Requirements refer to limits by n
 | Capture function timeout | 5 seconds, below common senders' reply timeouts | `decided` |
 | Guest request cap | 100 requests per guest bin, oldest removed first | `decided` |
 | Guest bins created per IP | 10 per hour | `decided` |
+| Push ticket lifetime | 20 seconds, single use ([ADR-0006](adr/0006-push-websocket-tickets.md)) | `decided` |
+| Bin creation retry window | 5 minutes: a retry with the same `Idempotency-Key` gets the original reply ([FR-1](#guest-bin--v01)) | `decided` |
 | Guest idle timeout | 24 hours without activity | `decided` |
 | Guest maximum lifetime | 7 days after creation | `decided` |
 

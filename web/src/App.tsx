@@ -27,6 +27,7 @@ export default function App() {
             bin={state.bin}
             viewToken={state.viewToken}
             replacedExpired={state.replacedExpired}
+            onDiscarded={retry}
           />
         )}
       </main>

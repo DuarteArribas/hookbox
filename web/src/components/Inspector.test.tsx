@@ -1,7 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
-import { ApiError, getRequest, listRequests, type CapturedRequest } from "../api/client";
+import {
+  ApiError,
+  deleteAllRequests,
+  deleteRequest,
+  getRequest,
+  listRequests,
+  renameRequest,
+  type CapturedRequest,
+} from "../api/client";
 import { makeBin, makeSummary } from "../test/fixtures";
 import { BinPage } from "./BinPage";
 
@@ -9,6 +17,9 @@ vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
   listRequests: vi.fn(),
   getRequest: vi.fn(),
+  renameRequest: vi.fn(),
+  deleteRequest: vi.fn(),
+  deleteAllRequests: vi.fn(),
 }));
 
 const get = vi.mocked(getRequest);
@@ -31,7 +42,7 @@ async function open(request: CapturedRequest, others: CapturedRequest[] = []) {
     return found;
   });
   const user = userEvent.setup();
-  render(<BinPage bin={makeBin()} viewToken="t" replacedExpired={false} />);
+  render(<BinPage bin={makeBin()} viewToken="t" replacedExpired={false} onDiscarded={() => {}} />);
   await user.click(await screen.findByRole("button", { name: new RegExp(request.title) }));
   return { user, inspector: await screen.findByRole("region", { name: "Inspector" }) };
 }
@@ -89,4 +100,62 @@ it("copies the request as curl (FR-20, FR-21)", async () => {
   expect(await navigator.clipboard.readText()).toMatch(
     /^curl -X 'PUT' 'http:\/\/localhost:3000\/x'/,
   );
+});
+
+it("renames a request, and the inbox shows the new title at once (FR-15)", async () => {
+  const request = captured({ title: "POST /x" });
+  vi.mocked(renameRequest).mockImplementation(async (_b, _t, _id, title) => ({
+    ...request,
+    title,
+  }));
+  const { user, inspector } = await open(request);
+  const view = within(inspector);
+
+  await user.click(await view.findByRole("button", { name: "rename" }));
+  const input = view.getByRole("textbox", { name: "title" });
+  await user.clear(input);
+  await user.type(input, "  stripe test  {Enter}");
+
+  expect(renameRequest).toHaveBeenCalledWith("b1", "t", request.requestId, "stripe test");
+  expect(await view.findByRole("heading", { name: "stripe test" })).toBeInTheDocument();
+  const inbox = screen.getByRole("region", { name: "Inbox" });
+  expect(within(inbox).getByText("stripe test")).toBeInTheDocument();
+});
+
+it("refuses an empty title", async () => {
+  const { user, inspector } = await open(captured());
+  const view = within(inspector);
+
+  await user.click(await view.findByRole("button", { name: "rename" }));
+  await user.clear(view.getByRole("textbox", { name: "title" }));
+
+  expect(view.getByRole("button", { name: "save" })).toBeDisabled();
+});
+
+it("deletes one request and closes the inspector (FR-13)", async () => {
+  const request = captured({ title: "doomed" });
+  vi.mocked(deleteRequest).mockResolvedValue(undefined);
+  const { user, inspector } = await open(request);
+
+  await user.click(within(inspector).getByRole("button", { name: "delete" }));
+
+  expect(screen.queryByRole("region", { name: "Inspector" })).toBeNull();
+  expect(screen.queryByText("doomed")).toBeNull();
+});
+
+it("asks before deleting all requests, and keeps them on cancel (FR-13)", async () => {
+  vi.mocked(deleteAllRequests).mockResolvedValue(undefined);
+  const { user } = await open(captured({ title: "keep me" }));
+  const inbox = within(screen.getByRole("region", { name: "Inbox" }));
+
+  await user.click(inbox.getByRole("button", { name: "delete all" }));
+  await user.click(inbox.getByRole("button", { name: "cancel" }));
+  expect(deleteAllRequests).not.toHaveBeenCalled();
+
+  await user.click(inbox.getByRole("button", { name: "delete all" }));
+  const confirm = inbox.getByRole("group", { name: /Delete all 1 requests/ });
+  await user.click(within(confirm).getByRole("button", { name: "delete all" }));
+
+  expect(deleteAllRequests).toHaveBeenCalledWith("b1", "t");
+  expect(await inbox.findByText(/no requests yet/)).toBeInTheDocument();
 });

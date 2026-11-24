@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { ApiError, type RequestSummary } from "../api/client";
+import { ApiError, deleteAllRequests, type RequestSummary } from "../api/client";
 import { describeError } from "../api/describeError";
 import { useNow } from "../bin/useNow";
-import { useRequests } from "../inbox/useRequests";
+import type { RequestsState } from "../inbox/useRequests";
+import { ConfirmButton } from "./ConfirmButton";
+import { useAction } from "./useAction";
 import {
   applyView,
   DEFAULT_VIEW,
@@ -16,14 +18,21 @@ import {
 type Props = {
   binId: string;
   viewToken: string;
+  state: RequestsState;
+  onReload: () => void;
+  onAllDeleted: () => void;
   read: Set<string>;
   selectedId: string | null;
   onSelect: (requestId: string) => void;
 };
 
 /** The bin's requests (FR-9 to FR-12). Everything shown is captured text, rendered as text. */
-export function Inbox({ binId, viewToken, read, selectedId, onSelect }: Props) {
-  const { state, reload } = useRequests(binId, viewToken);
+export function Inbox(props: Props) {
+  const { binId, viewToken, state, onReload, onAllDeleted, read, selectedId, onSelect } = props;
+  const deleteAll = useAction(async () => {
+    await deleteAllRequests(binId, viewToken);
+    onAllDeleted();
+  });
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
   const now = useNow(10_000);
@@ -45,10 +54,26 @@ export function Inbox({ binId, viewToken, read, selectedId, onSelect }: Props) {
           inbox · {items.length} {items.length === 1 ? "request" : "requests"}
           {unread > 0 && <span className="unread-count"> · {unread} unread</span>}
         </h2>
-        <button type="button" className="button" onClick={reload}>
-          refresh
-        </button>
+        <span className="actions">
+          {items.length > 0 && (
+            <ConfirmButton
+              label="delete all"
+              question={`Delete all ${items.length} requests? The URL keeps working.`}
+              confirmLabel="delete all"
+              disabled={deleteAll.busy}
+              onConfirm={() => void deleteAll.run()}
+            />
+          )}{" "}
+          <button type="button" className="button" onClick={onReload}>
+            refresh
+          </button>
+        </span>
       </div>
+      {deleteAll.error !== null && (
+        <p className="error" role="alert">
+          error: {describeError(deleteAll.error)}
+        </p>
+      )}
 
       <div className="filters">
         <label>

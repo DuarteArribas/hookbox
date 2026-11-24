@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
-import { ApiError, createBin, getBin, listRequests } from "./api/client";
-import { saveBin } from "./bin/storage";
+import { ApiError, createBin, deleteBin, getBin, listRequests } from "./api/client";
+import { loadBin, saveBin } from "./bin/storage";
 import { makeCreatedBin } from "./test/fixtures";
 
 vi.mock("./api/client", async (importOriginal) => ({
@@ -11,6 +11,7 @@ vi.mock("./api/client", async (importOriginal) => ({
   createBin: vi.fn(),
   getBin: vi.fn(),
   listRequests: vi.fn(),
+  deleteBin: vi.fn(),
 }));
 
 const create = vi.mocked(createBin);
@@ -53,4 +54,22 @@ it("explains a rate limit and opens the bin on retry", async () => {
   await user.click(screen.getByRole("button", { name: "retry" }));
 
   expect(await screen.findByText(url)).toBeInTheDocument();
+});
+
+it("replaces the bin with a new URL after confirmation (FR-3)", async () => {
+  create
+    .mockResolvedValueOnce(makeCreatedBin({ binId: "old", captureUrl: url }))
+    .mockResolvedValueOnce(
+      makeCreatedBin({ binId: "new", captureUrl: `${url}-2`, viewToken: "v2" }),
+    );
+  vi.mocked(deleteBin).mockResolvedValue(undefined);
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.click(await screen.findByRole("button", { name: "new URL" }));
+  await user.click(screen.getByRole("button", { name: "delete and get a new URL" }));
+
+  expect(await screen.findByText(`${url}-2`)).toBeInTheDocument();
+  expect(deleteBin).toHaveBeenCalledWith("old", "view-token");
+  expect(loadBin()).toEqual({ binId: "new", viewToken: "v2" });
 });

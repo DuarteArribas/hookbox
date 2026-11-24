@@ -16,7 +16,14 @@ const list = vi.mocked(listRequests);
 beforeEach(() => vi.resetAllMocks());
 
 function renderPage() {
-  render(<BinPage bin={makeBin({ binId: "b1" })} viewToken="t" replacedExpired={false} />);
+  render(
+    <BinPage
+      bin={makeBin({ binId: "b1" })}
+      viewToken="t"
+      replacedExpired={false}
+      onDiscarded={() => {}}
+    />,
+  );
 }
 
 function rows() {

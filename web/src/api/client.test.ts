@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createBin, getBin, listRequests } from "./client";
+import { ApiError, createBin, getBin, listRequests, renameRequest } from "./client";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -84,5 +84,21 @@ describe("listRequests", () => {
       "https://api.example.test/bins/b1/requests?limit=100&order=newest",
     );
     expect(String(fetchMock.mock.calls[1]![0])).toContain("cursor=c1");
+  });
+});
+
+describe("renameRequest", () => {
+  it("sends the title as JSON", async () => {
+    fetchMock.mockResolvedValue(reply(200, { requestId: "r1", title: "new" }));
+
+    await renameRequest("b1", "secret", "r1", "new");
+
+    expect(sent().url).toBe("https://api.example.test/bins/b1/requests/r1");
+    expect(sent().init.method).toBe("PATCH");
+    expect(sent().init.body).toBe('{"title":"new"}');
+    expect(sent().init.headers).toEqual({
+      authorization: "Bearer secret",
+      "content-type": "application/json",
+    });
   });
 });

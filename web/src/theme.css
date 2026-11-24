@@ -366,6 +366,37 @@ details summary {
   cursor: pointer;
 }
 
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  align-items: center;
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  align-items: center;
+}
+
+.button.danger {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  align-items: center;
+}
+
 .prompt {
   color: var(--accent);
 }

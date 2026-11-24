@@ -58,18 +58,52 @@ export function getRequest(
   viewToken: string,
   requestId: string,
 ): Promise<CapturedRequest> {
-  const path = `bins/${encodeURIComponent(binId)}/requests/${encodeURIComponent(requestId)}`;
-  return call("GET", path, auth(viewToken));
+  return call("GET", requestPath(binId, requestId), auth(viewToken));
+}
+
+export function renameRequest(
+  binId: string,
+  viewToken: string,
+  requestId: string,
+  title: string,
+): Promise<RequestSummary> {
+  return call("PATCH", requestPath(binId, requestId), auth(viewToken), { title });
+}
+
+export function deleteRequest(binId: string, viewToken: string, requestId: string): Promise<void> {
+  return call("DELETE", requestPath(binId, requestId), auth(viewToken));
+}
+
+export function deleteAllRequests(binId: string, viewToken: string): Promise<void> {
+  return call("DELETE", `bins/${encodeURIComponent(binId)}/requests`, auth(viewToken));
+}
+
+export function deleteBin(binId: string, viewToken: string): Promise<void> {
+  return call("DELETE", `bins/${encodeURIComponent(binId)}`, auth(viewToken));
+}
+
+function requestPath(binId: string, requestId: string): string {
+  return `bins/${encodeURIComponent(binId)}/requests/${encodeURIComponent(requestId)}`;
 }
 
 function auth(viewToken: string): Record<string, string> {
   return { authorization: `Bearer ${viewToken}` };
 }
 
-async function call<T>(method: string, path: string, headers: Record<string, string>): Promise<T> {
+async function call<T>(
+  method: string,
+  path: string,
+  headers: Record<string, string>,
+  json?: unknown,
+): Promise<T> {
+  const init: RequestInit = { method, headers };
+  if (json !== undefined) {
+    init.headers = { ...headers, "content-type": "application/json" };
+    init.body = JSON.stringify(json);
+  }
   let reply: Response;
   try {
-    reply = await fetch(new URL(path, baseUrl()), { method, headers });
+    reply = await fetch(new URL(path, baseUrl()), init);
   } catch {
     throw new ApiError(0, null, null); // offline, DNS, or a CORS refusal
   }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createBin, getBin } from "./client";
+import { ApiError, createBin, getBin, listRequests } from "./client";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -68,5 +68,21 @@ describe("getBin", () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(getBin("b1", "t")).rejects.toMatchObject({ status: 0 });
+  });
+});
+
+describe("listRequests", () => {
+  it("asks for the whole bin in one page, and follows a next page if there is one", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply(200, { items: [{ requestId: "b" }], nextCursor: "c1" }))
+      .mockResolvedValueOnce(reply(200, { items: [{ requestId: "a" }], nextCursor: null }));
+
+    const items = await listRequests("b1", "secret");
+
+    expect(items.map((item) => item.requestId)).toEqual(["b", "a"]);
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(
+      "https://api.example.test/bins/b1/requests?limit=100&order=newest",
+    );
+    expect(String(fetchMock.mock.calls[1]![0])).toContain("cursor=c1");
   });
 });

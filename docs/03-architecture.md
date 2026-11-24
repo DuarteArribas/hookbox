@@ -252,6 +252,7 @@ Before the first run, the maintainer applies `infra/bootstrap` once from their m
 | [0017](adr/0017-spend-fuse.md) | A spend fuse: a usage alarm shuts every public route | Accepted |
 | [0018](adr/0018-classic-aws-account.md) | A classic AWS account ("Sign up for AWS (advanced)") on the Free plan | Accepted |
 | [0019](adr/0019-accept-cold-starts.md) | Keep serverless capture and accept cold starts (reviews 0002's reversal trigger) | Accepted |
+| [0020](adr/0020-site-deploy-and-csp.md) | Site files uploaded by a deploy script; the CSP allows API Gateway in the region | Accepted |
 
 ## Open questions
 

@@ -26,6 +26,10 @@ locals {
     "POST /bins/{binId}/tickets"                = "ticket"
   }
 
+  # The site's CSP allows any API Gateway API in the region, not only ours:
+  # naming ours would make a Terraform cycle (ADR-0020).
+  api_connect_src = "https://*.execute-api.us-east-1.amazonaws.com"
+
   # Short retention limits both cost and exposure (ADR-0013).
   log_retention_days = 14
 }

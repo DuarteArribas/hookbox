@@ -6,10 +6,10 @@ resource "aws_apigatewayv2_api" "http" {
   protocol_type   = "HTTP"
   ip_address_type = "ipv4" # IPv4 only: per-IP limits assume one address per client (Phase 5)
 
-  # The page is served from another origin (M5), so the browser needs the API's
-  # permission to call it. API Gateway answers the CORS preflight itself.
+  # The page is served from another origin (ADR-0003), so the browser needs the
+  # API's permission to call it. API Gateway answers the CORS preflight itself.
   cors_configuration {
-    allow_origins  = var.page_origins
+    allow_origins  = concat(["https://${aws_cloudfront_distribution.site.domain_name}"], var.page_origins)
     allow_methods  = ["GET", "POST", "PATCH", "DELETE"]
     allow_headers  = ["authorization", "content-type", "idempotency-key"]
     expose_headers = ["retry-after"]

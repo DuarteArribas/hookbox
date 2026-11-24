@@ -87,7 +87,7 @@ The capture URL is the first public endpoint, so the **cost guardrails ship with
 | M5-4 | Inspector: titles, badges, formatted body, header table, copy as `curl`. All captured content shown as text | [FR-15–FR-21, FR-34](02-requirements.md#inspector--v01), [NFR-17](02-requirements.md#non-functional-requirements) |
 | M5-5 | Rename, delete, "New URL" | [FR-3](02-requirements.md#guest-bin--v01), [FR-13](02-requirements.md#inbox--v01), [FR-15](02-requirements.md#inspector--v01) |
 | M5-6 | Keyboard use, contrast, and the 390-pixel-wide phone screen | [NFR-14–NFR-16](02-requirements.md#non-functional-requirements) |
-| M5-7 | Site deployed in Terraform: S3 bucket, CloudFront with OAC, security headers including the CSP with `frame-ancestors 'none'` | [ADR-0003](adr/0003-frontend-react-spa.md), [NFR-17](02-requirements.md#non-functional-requirements), [TM-7](05-threat-model.md#tokens-and-access) |
+| M5-7 | Site infrastructure in Terraform: S3 bucket, CloudFront with OAC, security headers including the CSP with `frame-ancestors 'none'`, and the site's address in the API's CORS. The built files uploaded by a deploy script | [ADR-0003](adr/0003-frontend-react-spa.md), [ADR-0020](adr/0020-site-deploy-and-csp.md), [NFR-17](02-requirements.md#non-functional-requirements), [TM-7](05-threat-model.md#tokens-and-access) |
 
 ## M6: Live push
 

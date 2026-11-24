@@ -75,6 +75,56 @@ a {
   margin: 0 0 var(--space);
 }
 
+.label {
+  color: var(--dim);
+}
+
+.capture-url {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  align-items: center;
+  margin-bottom: calc(var(--space) * 2);
+}
+
+.capture-url code {
+  color: var(--accent);
+  font-size: 1.1em;
+  overflow-wrap: anywhere; /* a long URL wraps on a phone instead of scrolling (NFR-14) */
+}
+
+code {
+  font-family: inherit;
+  overflow-wrap: anywhere;
+}
+
+.button {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.error {
+  color: var(--error);
+}
+
+.notice {
+  padding-left: var(--space);
+  border-left: 2px solid var(--warn);
+}
+
 .prompt {
   color: var(--accent);
 }

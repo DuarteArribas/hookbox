@@ -160,6 +160,15 @@ select {
   font-weight: normal;
 }
 
+/* The live connection: green when new requests appear by themselves. */
+.live {
+  color: var(--dim);
+}
+
+.live-live {
+  color: var(--accent);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

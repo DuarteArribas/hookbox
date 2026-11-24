@@ -74,6 +74,8 @@ def consume_ticket(table, ticket: str) -> dict | None:
 def store_connection(table, bin_id: str, connection_id: str, now_ms: int) -> None:
     """AP-25: the connection in the bin's partition, until API Gateway's own limit.
 
+    The sort key starts with the connect time, so capture reads the newest
+    connections first and only as many as it pushes to (AP-8).
     Disconnects aren't handled (04): the record goes when a push to it fails
     (AP-9) or its TTL passes, and reads skip it after expiresAt.
     """
@@ -82,7 +84,8 @@ def store_connection(table, bin_id: str, connection_id: str, now_ms: int) -> Non
     table.put_item(
         Item={
             "PK": f"BIN#{bin_id}",
-            "SK": f"CONN#{connection_id}",
+            "SK": f"CONN#{now_ms:013d}#{connection_id}",
+            "connectionId": connection_id,
             "connectedAt": connected_s,
             "expiresAt": expires,
             "ttl": expires,

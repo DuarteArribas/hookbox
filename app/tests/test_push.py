@@ -30,7 +30,8 @@ def ticket(table, monkeypatch):
 
 
 def connection_item(table, bin_id, connection_id=CONNECTION):
-    return table.get_item(Key={"PK": f"BIN#{bin_id}", "SK": f"CONN#{connection_id}"}).get("Item")
+    key = {"PK": f"BIN#{bin_id}", "SK": f"CONN#{NOW_MS:013d}#{connection_id}"}
+    return table.get_item(Key=key).get("Item")
 
 
 def test_a_valid_ticket_opens_the_connection_and_is_used_up(table, ticket):
@@ -38,6 +39,7 @@ def test_a_valid_ticket_opens_the_connection_and_is_used_up(table, ticket):
     assert reply == {"statusCode": 200}
 
     stored = connection_item(table, ticket["binId"])
+    assert stored["connectionId"] == CONNECTION
     assert int(stored["connectedAt"]) == NOW_MS // 1000
     assert int(stored["expiresAt"]) == NOW_MS // 1000 + config.CONNECTION_MAX_S
     assert int(stored["ttl"]) == int(stored["expiresAt"])

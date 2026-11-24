@@ -57,3 +57,40 @@ repos:
       - id: terraform_fmt
       - id: terraform_tflint
         args: [--args=--config=__GIT_WORKING_DIR__/.tflint.hcl]
+
+  # Frontend (web/): format, lint, type-check and test, with the tools pinned in
+  # web/package-lock.json. Needs `npm ci --prefix web` first (from milestone M5).
+  - repo: local
+    hooks:
+      - id: web-prettier
+        name: prettier (web)
+        entry: web/node_modules/.bin/prettier --write --ignore-unknown --ignore-path web/.prettierignore
+        language: unsupported
+        files: ^web/
+      - id: web-eslint
+        name: eslint (web)
+        entry: npm --prefix web run lint
+        language: unsupported
+        files: ^web/.*\.(ts|tsx|js)$
+        pass_filenames: false
+      - id: web-typecheck
+        name: type-check (web)
+        entry: npm --prefix web run typecheck
+        language: unsupported
+        files: ^web/.*\.(ts|tsx)$
+        pass_filenames: false
+      # The API types are generated from the contract: a changed openapi.yaml
+      # regenerates them, and the commit stops until the new file is staged.
+      - id: web-api-types
+        name: API types match openapi.yaml (web)
+        entry: npm --prefix web run gen:api
+        language: unsupported
+        files: ^docs/api/openapi\.yaml$
+        pass_filenames: false
+      - id: web-test
+        name: tests (web)
+        entry: npm --prefix web test
+        language: unsupported
+        files: ^web/
+        pass_filenames: false
+        stages: [pre-push]

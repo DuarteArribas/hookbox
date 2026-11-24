@@ -1,6 +1,6 @@
 # 01: Vision
 
-> **Phase:** 1, Discovery · **Status:** Approved, revised during Phase 2 (guest mode, release plan, retention) and Phase 4 (accounts withdrawn) · **Last updated:** 2026-11-12
+> **Phase:** 1, Discovery · **Status:** Approved, revised during Phase 2 (guest mode, release plan, retention) and Phase 4 (accounts withdrawn) and Phase 7 (theme) · **Last updated:** 2026-11-24
 
 ## Problem
 
@@ -56,7 +56,7 @@ There are no accounts, no teams and no shared bins. Each visitor only ever sees 
 
 | Release | Features |
 | --- | --- |
-| **v0.1 (MVP): guest mode** | One temporary bin per visitor, no account · capture any request · live inbox (new requests appear within ~1 s, marked unread) · request inspector (readable titles, badges, formatted body, header table) · filtering and sorting · copy as `curl` · delete requests · dark mode |
+| **v0.1 (MVP): guest mode** | One temporary bin per visitor, no account · capture any request · live inbox (new requests appear within ~1 s, marked unread) · request inspector (readable titles, badges, formatted body, header table) · filtering and sorting · copy as `curl` · delete requests · dark terminal-style theme |
 | **v0.2: power tools** | Signature verification (HMAC) · custom responses to test sender retries |
 | **Out of scope** | See Non-goals |
 

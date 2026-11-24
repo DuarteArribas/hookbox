@@ -2,7 +2,7 @@
 
 ## Setup
 
-Follow [Setup in the README](README.md#setup), including `pre-commit install`, so formatting, linting and the secret scan run before every commit.
+Follow [Setup in the README](README.md#setup), including `pre-commit install` and `npm ci --prefix web`, so formatting, linting, type checks and the secret scan run before every commit.
 
 If a hook fails, the commit is stopped. Hooks that fix files (formatters, whitespace) leave the fixes unstaged: review them, `git add` them and commit again. Don't skip hooks with `--no-verify`.
 

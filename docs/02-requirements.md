@@ -1,6 +1,6 @@
 # 02: Requirements
 
-> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) and Phase 7 (NFR-1, limits) · **Last updated:** 2026-11-23
+> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) and Phase 7 (NFR-1, limits, FR-22, NFR-15) · **Last updated:** 2026-11-24
 > Builds on [01-vision.md](01-vision.md).
 
 ## Conventions
@@ -183,9 +183,9 @@
 
 - The capture URL, body, individual header values and the `curl` command can each be copied with one click.
 
-**FR-22: Dark mode**
+**FR-22: Terminal theme**
 
-- The page follows the system light/dark preference, with a manual toggle.
+- The page uses a single dark theme in a terminal style: monospace text on a dark background. There is no light theme. *Revised in Phase 7: originally a light/dark theme following the system preference, with a manual toggle.*
 
 <a id="accounts--v02"></a>
 
@@ -237,7 +237,7 @@
 | **NFR-12** | Observability | Errors, latency and throttling are measured per endpoint. An alert reaches the operator **within 5 minutes** when errors spike | `decided` |
 | **NFR-13** | Operability | The whole system is created and destroyed from Terraform. Production changes go only through the CI/CD pipeline | `decided` |
 | **NFR-14** | Compatibility | Current Chrome, Firefox and Safari on desktop. On a 390-pixel-wide phone screen, every v0.1 feature works without horizontal scrolling | `decided` |
-| **NFR-15** | Accessibility | Every action works with the keyboard. Text contrast meets WCAG AA in both themes | `decided` |
+| **NFR-15** | Accessibility | Every action works with the keyboard. Text contrast meets WCAG AA in its theme | `decided` |
 | **NFR-16** | Usability | Essentials first (progressive disclosure): the inspector shows title, summary line and the start of the body without scrolling, at the screen sizes in FR-1. Full headers and tools are one click away | `decided` |
 | **NFR-17** | Security: content | Captured content (bodies, headers, paths) is always displayed as **text**, never interpreted as HTML or script. The page sends a strict Content-Security-Policy that only allows its own scripts and forbids other sites from framing the page ([TM-7](05-threat-model.md#tokens-and-access)) | `decided` |
 

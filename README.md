@@ -45,7 +45,7 @@ Added as each milestone needs them:
 | [pre-commit](https://pre-commit.com/) | Formatters, linters and the secret scan before each commit | M0 |
 | AWS CLI 2.32 or later | Signing in to AWS (`aws login`), deploying and inspecting resources | M0 |
 | Terraform 1.15 or later, [TFLint](https://github.com/terraform-linters/tflint) | Infrastructure, and its linter | M2 |
-| Node.js (LTS) | Frontend build and tooling | M5 |
+| Node.js 26 (LTS), npm | Frontend build, tests and tooling | M5 |
 
 ## Setup
 
@@ -55,13 +55,40 @@ Install the Git hooks once per clone:
 pre-commit install
 ```
 
-From then on, every commit runs the checks in [`.pre-commit-config.yaml`](.pre-commit-config.yaml) on the staged files: file hygiene, a secret scan (gitleaks), Ruff for Python and, from M2, `terraform fmt` and TFLint. Commits and pushes to `main` are refused. To run every check on the whole repository:
+From then on, every commit runs the checks in [`.pre-commit-config.yaml`](.pre-commit-config.yaml) on the staged files: file hygiene, a secret scan (gitleaks), Ruff for Python, from M2 `terraform fmt` and TFLint, and from M5 Prettier, ESLint and the TypeScript type check for the frontend. Before each push, the frontend tests run. Commits and pushes to `main` are refused.
+
+The frontend hooks use the tools installed in `web/`, so install them once (and again when `web/package-lock.json` changes):
+
+```sh
+npm ci --prefix web
+``` To run every check on the whole repository:
 
 ```sh
 pre-commit run --all-files
 ```
 
 To work with AWS, sign in with `aws login`; the CLI then uses short-term credentials and no access keys. The account and identities are described in [docs/aws-account.md](docs/aws-account.md).
+
+### Frontend
+
+The page is a React and TypeScript single-page app in `web/`, built with Vite. It calls the dev page API, whose CORS rules allow `http://localhost:5173`. Point it at the API once:
+
+```sh
+cp web/.env.example web/.env.local
+terraform -chdir=infra/envs/dev output -raw api_url
+```
+
+Put that URL in `web/.env.local` as `VITE_API_URL`, then start the dev server at http://localhost:5173:
+
+```sh
+npm --prefix web run dev
+```
+
+The API's TypeScript types are generated from [`docs/api/openapi.yaml`](docs/api/openapi.yaml) into `web/src/api/schema.d.ts`. A pre-commit hook regenerates them whenever the contract changes; by hand:
+
+```sh
+npm --prefix web run gen:api
+```
 
 ### Infrastructure
 
@@ -112,6 +139,7 @@ Values that must stay out of the repository go in git-ignored files, each with a
 | --- | --- |
 | `infra/bootstrap/terraform.tfvars` | `alert_email`: where budget alerts go. Copy [`terraform.tfvars.example`](infra/bootstrap/terraform.tfvars.example) |
 | `infra/envs/dev/terraform.tfvars` | `alert_email`: subscribed to the alarm topic (spend fuse and, later, alarms). Copy [`terraform.tfvars.example`](infra/envs/dev/terraform.tfvars.example) and confirm the subscription email AWS sends |
+| `web/.env.local` | `VITE_API_URL`: the page API the frontend calls. Copy [`.env.example`](web/.env.example). Not a secret, but it differs per environment |
 
 Limits are defined in [docs/02-requirements.md](docs/02-requirements.md#limits).
 
@@ -135,6 +163,10 @@ app/
   src/hookbox/            the Lambda functions' code (capture.py, shared modules)
   tests/                  pytest tests, against an in-memory fake DynamoDB (moto)
   scripts/                dev-only helpers
+web/
+  src/                    the React app: components, theme.css, api/ (client and generated types)
+  index.html              the page Vite builds the app into
+  package.json            npm scripts and dependencies (locked in package-lock.json)
 infra/
   bootstrap/              prerequisites for remote state and CI (local state)
   envs/dev/               the dev environment
@@ -144,9 +176,15 @@ ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings
 ```
 
-`web/` is added in M5, and `infra/modules/` in M8, when the dev resources are extracted into a module shared with prod.
+`infra/modules/` is added in M8, when the dev resources are extracted into a module shared with prod.
 
 ## Tests
+
+The frontend tests (Vitest, React Testing Library) run offline in a simulated browser, with the API mocked:
+
+```sh
+npm --prefix web test
+```
 
 The Python tests run offline, against a fake DynamoDB in memory, so they need no AWS access:
 

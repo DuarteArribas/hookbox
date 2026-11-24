@@ -4,7 +4,7 @@ A webhook inbox. Open the page, get a private capture URL, point a webhook sende
 
 Hookbox **records** requests so you can understand a webhook before writing the code that handles it. It never acts on them or forwards them.
 
-> **Status:** design complete, implementation starting (milestone M0). Nothing is deployed yet. See the [roadmap](#roadmap).
+> **Status:** in development (milestone M5, the frontend). A dev environment runs on AWS; there is no release yet. See the [roadmap](#roadmap).
 
 ## Features (v0.1)
 
@@ -127,6 +127,16 @@ To delete everything in dev:
 terraform -chdir=infra/envs/dev destroy
 ```
 
+### Deploying the site
+
+Terraform creates the site's bucket and CloudFront distribution. The built files are uploaded separately, by a script ([ADR-0020](docs/adr/0020-site-deploy-and-csp.md)). After `npm ci --prefix web` and with the dev environment applied:
+
+```sh
+scripts/deploy-site.sh dev
+```
+
+It builds the site against the environment's `api_url` output, uploads it, and prints the site's address (`terraform -chdir=infra/envs/dev output site_url`). Hashed files under `assets/` are cached for a year; `index.html` is revalidated on every visit, so a deploy shows on the next page load without a CloudFront invalidation.
+
 ## Usage
 
 *Not yet available. The first usable version is the v0.1 release.*
@@ -139,7 +149,7 @@ Values that must stay out of the repository go in git-ignored files, each with a
 | --- | --- |
 | `infra/bootstrap/terraform.tfvars` | `alert_email`: where budget alerts go. Copy [`terraform.tfvars.example`](infra/bootstrap/terraform.tfvars.example) |
 | `infra/envs/dev/terraform.tfvars` | `alert_email`: subscribed to the alarm topic (spend fuse and, later, alarms). Copy [`terraform.tfvars.example`](infra/envs/dev/terraform.tfvars.example) and confirm the subscription email AWS sends |
-| `web/.env.local` | `VITE_API_URL`: the page API the frontend calls. Copy [`.env.example`](web/.env.example). Not a secret, but it differs per environment |
+| `web/.env.local` | `VITE_API_URL`: the page API the frontend calls during local development. Copy [`.env.example`](web/.env.example). Not a secret, but it differs per environment. The deploy script sets it from Terraform instead |
 
 Limits are defined in [docs/02-requirements.md](docs/02-requirements.md#limits).
 
@@ -171,6 +181,7 @@ infra/
   bootstrap/              prerequisites for remote state and CI (local state)
   envs/dev/               the dev environment
 scripts/hooks/            Git hook scripts used by pre-commit
+scripts/deploy-site.sh    builds the frontend and uploads it to the site bucket
 .pre-commit-config.yaml   checks run before each commit and push
 ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings

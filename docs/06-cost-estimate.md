@@ -1,6 +1,6 @@
 # 06: Cost estimate
 
-> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-18
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (CloudFront) · **Last updated:** 2026-11-24
 > Builds on the [capacity estimate](02-requirements.md#capacity-estimate-back-of-the-envelope), the [limits](02-requirements.md#limits) and the [key design](04-detailed-design.md#key-design). Recompute when a price, a limit or the key design changes.
 
 ## Conventions
@@ -27,7 +27,8 @@
 | DynamoDB | Storage, after the free 25 GB | $0.25 per GB-month | `example` ([pricing](https://aws.amazon.com/dynamodb/pricing/on-demand/)) |
 | CloudWatch | Log ingestion, after 5 GB free per month | $0.50 per GB | `example` ([pricing](https://aws.amazon.com/cloudwatch/pricing/)) |
 | CloudWatch | Alarms, after 10 free | $0.10 per metric per month | `example` ([pricing](https://aws.amazon.com/cloudwatch/pricing/)) |
-| CloudFront, S3, SNS email | Serving the page, notifications | Within free allowances at this traffic | `unverified` |
+| CloudFront | Free every month: data out to visitors, and HTTP/HTTPS requests. The site is about 80 KB per first visit with gzip (build output, M5-7), so 1 TB is over 10 million first visits | 1 TB and 10 million requests | `verified` ([pricing](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/)) |
+| S3, SNS email | The site's files (under 1 MB) and their uploads; notifications | Within free allowances at this traffic | `unverified` |
 
 ## What one operation costs
 

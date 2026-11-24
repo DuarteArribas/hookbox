@@ -12,3 +12,13 @@ output "api_url" {
   description = "Base URL of the page API: the frontend's VITE_API_URL."
   value       = aws_apigatewayv2_stage.default.invoke_url
 }
+
+output "site_bucket" {
+  description = "The bucket that holds the built site: scripts/deploy-site.sh uploads to it."
+  value       = aws_s3_bucket.site.id
+}
+
+output "site_url" {
+  description = "The site's address."
+  value       = "https://${aws_cloudfront_distribution.site.domain_name}"
+}

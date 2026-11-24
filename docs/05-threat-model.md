@@ -1,6 +1,6 @@
 # 05: Threat model
 
-> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (TM-23) · **Last updated:** 2026-11-24
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (TM-23, TM-3, TM-7) · **Last updated:** 2026-11-24
 > Builds on [03-architecture.md](03-architecture.md) and [04-detailed-design.md](04-detailed-design.md). Covers v0.1. Later versions get their own review.
 
 ## Conventions
@@ -48,11 +48,11 @@
 | --- | --- | --- | --- | --- |
 | TM-1 | Guessing a capture token, view token or ticket | S, I | At least 128 random bits ([FR-1](02-requirements.md#guest-bin--v01)). The same `404` for a missing bin, an expired bin and a wrong token, and view tokens compared in constant time ([NFR-7](02-requirements.md#non-functional-requirements), [04 AP-12](04-detailed-design.md#how-each-pattern-is-answered)) | `designed` |
 | TM-2 | Fake requests sent through a leaked capture URL | S, T | Per-bin rate and daily caps bound the volume ([04](04-detailed-design.md#rate-limits-and-caps)). "New URL" replaces the bin ([FR-3](02-requirements.md#guest-bin--v01)). Signature verification in the browser (FR-32, v0.2) tells real deliveries from fakes. Existing requests can't be changed with a capture token | `accepted`: a capture URL is a bearer secret by design |
-| TM-3 | View token stolen by script injected through captured content (stored XSS) | I, E | Every captured field is displayed as text, and a strict Content-Security-Policy is sent ([NFR-17](02-requirements.md#non-functional-requirements)) | `designed` |
+| TM-3 | View token stolen by script injected through captured content (stored XSS) | I, E | Every captured field is displayed as text, and a strict Content-Security-Policy is sent ([NFR-17](02-requirements.md#non-functional-requirements)): only the site's own scripts run. Its `connect-src` allows any API Gateway API in the region, not only ours, which is accepted in [ADR-0020](adr/0020-site-deploy-and-csp.md) | `designed` |
 | TM-4 | View token leaked through URLs or logs | I | The token travels in a header, never in a URL ([ADR-0009](adr/0009-view-token-storage.md)). Logs never contain tokens, headers or bodies ([ADR-0013](adr/0013-observability-cloudwatch.md)). API Gateway access logs use a format with no request headers | `designed`, plus `agreed` |
 | TM-5 | Database contents exposed (a leaked export, an over-broad role) | I | Encryption at rest ([NFR-8](02-requirements.md#non-functional-requirements)). View tokens stored as hashes. One execution role per function ([ADR-0014](adr/0014-lambda-function-per-job.md)). Two exceptions: the idempotency record holds a view token in plain text for minutes ([04 rules](04-detailed-design.md#rules)), and capture tokens are stored as is | `accepted`: whoever can read the table already sees every request, and a capture token adds nothing beyond injecting requests |
 | TM-6 | A bug lets one bin's view token reach another bin | E | One central AP-12 check on every page call. Keys are always built from the bin ID that passed the check, and routes are nested under it ([04](04-detailed-design.md#choices)). The list `cursor` carries only the sort key: the server rebuilds the partition key from the checked bin ID, so a cursor from another bin can't redirect a query. Automated tests call every route of one bin with another bin's token and expect `404` | `designed`, plus `agreed` |
-| TM-7 | The page framed by another site to trick clicks on delete or "New URL" (clickjacking) | T | The Content-Security-Policy includes `frame-ancestors 'none'` ([NFR-17](02-requirements.md#non-functional-requirements)) | `agreed` |
+| TM-7 | The page framed by another site to trick clicks on delete or "New URL" (clickjacking) | T | The Content-Security-Policy includes `frame-ancestors 'none'` ([NFR-17](02-requirements.md#non-functional-requirements)), and `X-Frame-Options: DENY` covers older browsers ([ADR-0020](adr/0020-site-deploy-and-csp.md)) | `agreed` |
 | TM-8 | Another site makes the browser call the page API (CSRF) | T | Not possible: the view token is sent in a header by the page's own script, never as a cookie, so other sites can't attach it ([ADR-0009](adr/0009-view-token-storage.md)) | `designed` |
 
 ### Captured data

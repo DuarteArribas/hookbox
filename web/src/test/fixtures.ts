@@ -1,4 +1,4 @@
-import type { Bin, CreatedBin } from "../api/client";
+import type { Bin, CreatedBin, RequestSummary } from "../api/client";
 
 export function makeBin(overrides: Partial<Bin> = {}): Bin {
   return {
@@ -14,4 +14,25 @@ export function makeBin(overrides: Partial<Bin> = {}): Bin {
 
 export function makeCreatedBin(overrides: Partial<CreatedBin> = {}): CreatedBin {
   return { ...makeBin(), viewToken: "view-token", ...overrides };
+}
+
+let counter = 0;
+
+/** A request summary; IDs increase with each call, like ULIDs do with time. */
+export function makeSummary(overrides: Partial<RequestSummary> = {}): RequestSummary {
+  counter += 1;
+  return {
+    requestId: `01JDAAAAAAAAAAAAAAAAAA${String(counter).padStart(4, "0")}`,
+    receivedAt: "2026-11-24T10:00:00Z",
+    method: "POST",
+    path: "/",
+    title: `request ${counter}`,
+    sender: null,
+    sourceIp: "203.0.113.7",
+    protocol: "HTTP/1.1",
+    contentType: "application/json",
+    bodySize: 120,
+    truncated: false,
+    ...overrides,
+  };
 }

@@ -5,6 +5,8 @@ import type { components } from "./schema";
 export type Bin = components["schemas"]["Bin"];
 export type CreatedBin = components["schemas"]["CreatedBin"];
 export type Problem = components["schemas"]["Problem"];
+export type RequestSummary = components["schemas"]["RequestSummary"];
+type RequestPage = { items: RequestSummary[]; nextCursor?: string | null };
 
 /** A reply that isn't 2xx, or no reply at all (status 0). */
 export class ApiError extends Error {
@@ -28,6 +30,26 @@ export function createBin(idempotencyKey: string): Promise<CreatedBin> {
 
 export function getBin(binId: string, viewToken: string): Promise<Bin> {
   return call("GET", `bins/${encodeURIComponent(binId)}`, auth(viewToken));
+}
+
+/** Every request in the bin, newest first. The page size equals the request cap,
+ * so this is one call; later pages are followed in case of a race with new captures. */
+export async function listRequests(binId: string, viewToken: string): Promise<RequestSummary[]> {
+  const items: RequestSummary[] = [];
+  let cursor: string | null | undefined;
+  for (let page = 0; page < 5; page++) {
+    const query = new URLSearchParams({ limit: "100", order: "newest" });
+    if (cursor) query.set("cursor", cursor);
+    const reply = await call<RequestPage>(
+      "GET",
+      `bins/${encodeURIComponent(binId)}/requests?${query}`,
+      auth(viewToken),
+    );
+    items.push(...reply.items);
+    cursor = reply.nextCursor;
+    if (!cursor) break;
+  }
+  return items;
 }
 
 function auth(viewToken: string): Record<string, string> {

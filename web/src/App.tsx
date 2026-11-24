@@ -1,6 +1,6 @@
 import { useBin } from "./bin/useBin";
 import { BinError } from "./components/BinError";
-import { BinPanel } from "./components/BinPanel";
+import { BinPage } from "./components/BinPage";
 
 export default function App() {
   const { state, retry } = useBin();
@@ -22,7 +22,12 @@ export default function App() {
         )}
         {state.status === "error" && <BinError error={state.error} onRetry={retry} />}
         {state.status === "ready" && (
-          <BinPanel bin={state.bin} replacedExpired={state.replacedExpired} />
+          <BinPage
+            key={state.bin.binId}
+            bin={state.bin}
+            viewToken={state.viewToken}
+            replacedExpired={state.replacedExpired}
+          />
         )}
       </main>
     </div>

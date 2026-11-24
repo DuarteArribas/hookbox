@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
-import { ApiError, createBin, getBin } from "./api/client";
+import { ApiError, createBin, getBin, listRequests } from "./api/client";
 import { saveBin } from "./bin/storage";
 import { makeCreatedBin } from "./test/fixtures";
 
@@ -10,12 +10,16 @@ vi.mock("./api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./api/client")>()),
   createBin: vi.fn(),
   getBin: vi.fn(),
+  listRequests: vi.fn(),
 }));
 
 const create = vi.mocked(createBin);
 const url = "https://api.example.test/h/capture-token";
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(listRequests).mockResolvedValue([]);
+});
 
 it("shows the capture URL with a copy button and the visibility notice", async () => {
   create.mockResolvedValue(makeCreatedBin({ captureUrl: url }));

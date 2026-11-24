@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { ApiError, deleteAllRequests, type RequestSummary } from "../api/client";
 import { describeError } from "../api/describeError";
 import { useNow } from "../bin/useNow";
@@ -46,6 +46,20 @@ export function Inbox(props: Props) {
   const matching = applyView(items, read, view, now);
   const shown = matching.slice(0, shownCount);
   const unread = items.filter((item) => !read.has(item.requestId)).length;
+
+  /** ↑/↓ (or k/j) move the selection through the rows shown, keeping focus on it. */
+  function onListKey(event: KeyboardEvent<HTMLUListElement>) {
+    const step = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[event.key];
+    if (step === undefined) return;
+    event.preventDefault(); // the arrow keys would otherwise scroll the page
+    const current = shown.findIndex((item) => item.requestId === selectedId);
+    const next = shown[Math.min(shown.length - 1, Math.max(0, current + step))];
+    if (!next) return;
+    onSelect(next.requestId);
+    event.currentTarget
+      .querySelector<HTMLButtonElement>(`[data-request-id="${next.requestId}"]`)
+      ?.focus();
+  }
 
   return (
     <section className="inbox" aria-label="Inbox">
@@ -142,7 +156,10 @@ export function Inbox(props: Props) {
         <p className="dim">no requests match these filters.</p>
       )}
 
-      <ul className="requests">
+      {shown.length > 0 && (
+        <p className="dim keys">keys: ↑ ↓ to move · Enter to open · Esc to close</p>
+      )}
+      <ul className="requests" onKeyDown={onListKey}>
         {shown.map((item) => (
           <RequestRow
             key={item.requestId}
@@ -187,6 +204,7 @@ function RequestRow({ item, unread, selected, now, onSelect }: RowProps) {
       <button
         type="button"
         className={`request${unread ? " unread" : ""}${selected ? " selected" : ""}`}
+        data-request-id={item.requestId}
         aria-current={selected ? "true" : undefined}
         onClick={() => onSelect(item.requestId)}
       >

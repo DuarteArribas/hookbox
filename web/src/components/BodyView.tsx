@@ -49,7 +49,7 @@ export function BodyView({ body, contentType, truncated }: Props) {
       )}
       {formatted.kind === "binary" && (
         <>
-          <pre className="code">
+          <pre className="code hex">
             {hexDump(body.bytes, showAllHex ? body.bytes.length : HEX_PREVIEW_BYTES)}
           </pre>
           {!showAllHex && body.bytes.length > HEX_PREVIEW_BYTES && (

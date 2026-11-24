@@ -1,6 +1,6 @@
 # 02: Requirements
 
-> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) and Phase 7 (NFR-1, limits, FR-22, NFR-15) · **Last updated:** 2026-11-24
+> **Phase:** 2, Requirements · **Status:** Approved, revised during Phase 3 (FR-4, FR-30, FR-34, NFR-17) and Phase 4 (accounts withdrawn, FR-6, FR-7, FR-12, FR-16, FR-34) and Phase 5 (FR-35, NFR-17, limits, open question 6) and Phase 7 (NFR-1, limits, FR-22, NFR-15, FR-20) · **Last updated:** 2026-11-24
 > Builds on [01-vision.md](01-vision.md).
 
 ## Conventions
@@ -178,6 +178,7 @@
 *As a developer, I want to copy a request as a `curl` command, so that I can replay it against my own app.*
 
 - The command reproduces the method, path, query, headers and body. `Host` and connection-specific (hop-by-hop) headers are left out.
+- The command is for POSIX shells (bash, zsh). Every captured value in it is quoted, so pasting it can never run captured content as a command ([TM-23](05-threat-model.md#captured-data)). *Added in Phase 7.* Headers added by the platform on the way in (`X-Forwarded-*`, `X-Amzn-Trace-Id`) are left out too.
 
 **FR-21: Click to copy**
 

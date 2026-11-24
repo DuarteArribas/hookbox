@@ -1,7 +1,7 @@
 # Dependabot version updates: pull requests that bump pinned versions.
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 # Each package manager gets an entry when its first files are added
-# (npm in M5, github-actions in M7).
+# (github-actions in M7).
 
 version: 2
 
@@ -40,3 +40,22 @@ updates:
     groups:
       python:
         patterns: ["*"]
+
+  # Frontend packages, through web/package-lock.json. A new version waits 14
+  # days first: most malicious releases are found and pulled within days.
+  # Security updates don't wait.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # typescript-eslint and openapi-typescript support TypeScript 5 only.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

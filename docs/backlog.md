@@ -1,6 +1,6 @@
 # Backlog
 
-> **Phase:** 6, Planning · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-18
+> **Phase:** 6, Planning · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-24
 > The plan for v0.1, from the [requirements](02-requirements.md), [design](04-detailed-design.md), [threat model](05-threat-model.md) and [ADRs](adr/). Each milestone's items become GitHub Issues when that milestone starts.
 
 ## Conventions
@@ -81,12 +81,12 @@ The capture URL is the first public endpoint, so the **cost guardrails ship with
 
 | Item | Done when | Refs |
 | --- | --- | --- |
-| M5-1 | React + TypeScript + Vite project, with its linter (ESLint), formatter (Prettier) and tests, all run by the pre-commit hooks | [ADR-0003](adr/0003-frontend-react-spa.md) |
+| M5-1 | React + TypeScript + Vite project, with its linter (ESLint), formatter (Prettier), type check and tests (Vitest), all run by the pre-commit hooks. API types generated from the OpenAPI contract. The terminal theme | [ADR-0003](adr/0003-frontend-react-spa.md), [FR-22](02-requirements.md#inspector--v01) |
 | M5-2 | Bin lifecycle: created on first visit, kept across refreshes, the expired notice, the visibility notice | [FR-1–FR-4, FR-35](02-requirements.md#guest-bin--v01) |
 | M5-3 | Inbox: the whole bin loaded, 50 shown at a time, unread marks, sorting and filtering in the browser | [FR-9–FR-12](02-requirements.md#inbox--v01) |
 | M5-4 | Inspector: titles, badges, formatted body, header table, copy as `curl`. All captured content shown as text | [FR-15–FR-21, FR-34](02-requirements.md#inspector--v01), [NFR-17](02-requirements.md#non-functional-requirements) |
 | M5-5 | Rename, delete, "New URL" | [FR-3](02-requirements.md#guest-bin--v01), [FR-13](02-requirements.md#inbox--v01), [FR-15](02-requirements.md#inspector--v01) |
-| M5-6 | Dark mode, keyboard use, contrast, and the 390-pixel-wide phone screen | [FR-22](02-requirements.md#inspector--v01), [NFR-14–NFR-16](02-requirements.md#non-functional-requirements) |
+| M5-6 | Keyboard use, contrast, and the 390-pixel-wide phone screen | [NFR-14–NFR-16](02-requirements.md#non-functional-requirements) |
 | M5-7 | Site deployed in Terraform: S3 bucket, CloudFront with OAC, security headers including the CSP with `frame-ancestors 'none'` | [ADR-0003](adr/0003-frontend-react-spa.md), [NFR-17](02-requirements.md#non-functional-requirements), [TM-7](05-threat-model.md#tokens-and-access) |
 
 ## M6: Live push

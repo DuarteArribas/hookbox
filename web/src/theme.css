@@ -397,6 +397,31 @@ details summary {
   align-items: center;
 }
 
+.code.hex {
+  white-space: pre; /* columns must line up: the box scrolls, never the page (NFR-14) */
+  overflow-wrap: normal;
+}
+
+.keys {
+  margin: 0 0 var(--space);
+  font-size: 0.9em;
+}
+
+@media (max-width: 40rem) {
+  .request .size,
+  .keys {
+    display: none; /* the 390-pixel phone screen keeps time, method and title */
+  }
+
+  .request .when {
+    width: 8ch;
+  }
+
+  .request .method {
+    width: auto;
+  }
+}
+
 .prompt {
   color: var(--accent);
 }

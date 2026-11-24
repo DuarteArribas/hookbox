@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { RequestSummary } from "../api/client";
 import type { OpenedBin } from "../bin/openBin";
 import { useReadMarks } from "../inbox/useReadMarks";
@@ -15,6 +15,23 @@ export function BinPage({ bin, viewToken, replacedExpired, onDiscarded }: Props)
   const requests = useRequests(bin.binId, viewToken);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { read, markRead } = useReadMarks(bin.binId);
+
+  function close() {
+    if (!selectedId) return;
+    setSelectedId(null);
+    // Keyboard users continue from the row they opened, not from the top of the page.
+    document.querySelector<HTMLElement>(`[data-request-id="${selectedId}"]`)?.focus();
+  }
+
+  useEffect(() => {
+    function onKey(event: globalThis.KeyboardEvent) {
+      const target = event.target as HTMLElement;
+      // Esc inside a text field belongs to the field (e.g. cancelling a rename).
+      if (event.key === "Escape" && !target.closest("input, select, textarea")) close();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   function select(requestId: string) {
     setSelectedId(requestId);
@@ -65,7 +82,7 @@ export function BinPage({ bin, viewToken, replacedExpired, onDiscarded }: Props)
             onSelect={select}
             onRenamed={renamed}
             onDeleted={deleted}
-            onClose={() => setSelectedId(null)}
+            onClose={close}
           />
         )}
       </div>

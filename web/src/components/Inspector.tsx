@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   deleteRequest,
@@ -33,6 +33,14 @@ type Props = {
 export function Inspector(props: Props) {
   const { binId, viewToken, requestId, onClose } = props;
   const state = useCapturedRequest(binId, viewToken, requestId);
+  const section = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    // Side by side on wide screens; below the inbox on phones, so scroll to it there.
+    if (window.matchMedia?.("(max-width: 64rem)").matches) {
+      section.current?.scrollIntoView?.({ block: "start" });
+    }
+  }, []);
   const remove = useAction(async () => {
     try {
       await deleteRequest(binId, viewToken, requestId);
@@ -43,7 +51,7 @@ export function Inspector(props: Props) {
   });
 
   return (
-    <section className="inspector" aria-label="Inspector">
+    <section className="inspector" aria-label="Inspector" ref={section}>
       <div className="section-head">
         <h2>request</h2>
         <span className="actions">

@@ -7,5 +7,6 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
+    css: { include: [/theme\.css/] }, // the contrast test reads the real theme (NFR-15)
   },
 });

@@ -9,6 +9,7 @@ import { BinPage } from "./BinPage";
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
   listRequests: vi.fn(),
+  getRequest: vi.fn(() => new Promise(() => {})), // the inspector stays "loading"
 }));
 
 const list = vi.mocked(listRequests);
@@ -83,4 +84,23 @@ it("says when the bin is empty", async () => {
   renderPage();
 
   expect(await screen.findByText(/no requests yet/)).toBeInTheDocument();
+});
+
+it("moves through the requests with the arrow keys, and Esc closes the request (NFR-15)", async () => {
+  const older = makeSummary({ title: "older" });
+  const newer = makeSummary({ title: "newer" });
+  list.mockResolvedValue([newer, older]);
+  const user = userEvent.setup();
+  renderPage();
+
+  await user.click(await screen.findByRole("button", { name: /newer/ }));
+  await user.keyboard("{ArrowDown}");
+
+  const olderRow = screen.getByRole("button", { name: /older/ });
+  expect(olderRow).toHaveAttribute("aria-current", "true");
+  expect(olderRow).toHaveFocus();
+
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("region", { name: "Inspector" })).toBeNull();
+  expect(olderRow).toHaveFocus();
 });

@@ -13,6 +13,11 @@ output "api_url" {
   value       = aws_apigatewayv2_stage.default.invoke_url
 }
 
+output "websocket_url" {
+  description = "Address of the live connection (WebSocket API). The ticket route hands it out."
+  value       = aws_apigatewayv2_stage.live.invoke_url
+}
+
 output "site_bucket" {
   description = "The bucket that holds the built site: scripts/deploy-site.sh uploads to it."
   value       = aws_s3_bucket.site.id

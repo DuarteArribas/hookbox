@@ -1,6 +1,6 @@
 # 04: Detailed design
 
-> **Phase:** 4, Detailed design · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-18
+> **Phase:** 4, Detailed design · **Status:** Approved (2026-11-18), revised during Phase 7 (no keep-alive) · **Last updated:** 2026-11-24
 > Builds on [03-architecture.md](03-architecture.md). The HTTP API contract is in [api/openapi.yaml](api/openapi.yaml).
 
 ## Conventions
@@ -212,7 +212,7 @@ OpenAPI only describes request/response HTTP, so the WebSocket API is described 
   { "type": "request.captured", "request": { "...": "a RequestSummary, as in the OpenAPI file" } }
   ```
 
-- The page sends nothing except keep-alive pings. Full requests are fetched through the HTTP API.
+- The page sends nothing, not even keep-alive pings ([reconnecting](#reconnecting)). Full requests are fetched through the HTTP API.
 
 ## Errors and limits
 
@@ -324,7 +324,9 @@ Then the page gets a ticket and connects, as in [03](03-architecture.md#opening-
 
 ### Reconnecting
 
-A WebSocket connection is closed after 2 hours, or after 10 minutes with no traffic ([API Gateway quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-execution-service-websocket-limits-table.html)). It also drops when the network changes or a laptop sleeps. The page pings to stay under the idle limit, and reconnects after any close.
+A WebSocket connection is closed after 2 hours, or after 10 minutes with no traffic ([API Gateway quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-execution-service-websocket-limits-table.html)). It also drops when the network changes or a laptop sleeps. The page reconnects after any close.
+
+**No keep-alive** (revised in Phase 7): the page doesn't ping to stay under the idle limit, so a quiet page reconnects about every 10 minutes. This keeps the WebSocket API to one route and the page to one code path, which is exercised constantly. The cost is capacity: each reconnect needs a ticket, and tickets are shared across all visitors at 0.5 per second ([page API throttle](02-requirements.md#limits)), so about 0.5 × 600 s = **300 quiet pages** can stay connected at once. Past that, some reconnects are refused (`429`) and retried with back-off, and those pages see new requests late. If that limit is reached, add a keep-alive: a `$default` route answered by API Gateway itself (a `MOCK` integration) and a ping from the page every few minutes.
 
 ```mermaid
 sequenceDiagram

@@ -96,7 +96,7 @@ The capture URL is the first public endpoint, so the **cost guardrails ship with
 | M6-1 | WebSocket API in Terraform: connect route to `push`, the ticket throttle, `push`'s role | [ADR-0006](adr/0006-push-websocket-tickets.md), [TM-15](05-threat-model.md#volume-and-cost) |
 | M6-2 | `push`: consume the ticket, store the connection | AP-24, AP-25 |
 | M6-3 | `capture` pushes summaries to the bin's connections in parallel within the push time limit, and deletes connections reported as gone | AP-8, AP-9, [ADR-0005](adr/0005-capture-path.md) |
-| M6-4 | The page connects, pings, reconnects with back-off and jitter, then re-lists the bin and merges by request ID | [ADR-0016](adr/0016-relist-on-reconnect.md), [04 reconnecting](04-detailed-design.md#reconnecting) |
+| M6-4 | The page connects, reconnects with back-off and jitter after any close (no keep-alive), then re-lists the bin and merges by request ID | [ADR-0016](adr/0016-relist-on-reconnect.md), [04 reconnecting](04-detailed-design.md#reconnecting) |
 | M6-5 | A test shows a captured request reaching an open page within the freshness target | [NFR-2](02-requirements.md#non-functional-requirements) |
 
 ## M7: CI/CD for dev

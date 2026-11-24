@@ -20,7 +20,8 @@ resource "aws_lambda_function" "api" {
   environment {
     variables = {
       TABLE_NAME = aws_dynamodb_table.data.name
-      # WEBSOCKET_URL is added in M6; until then the ticket route replies 503.
+      # The ticket route returns this address with the ticket (ADR-0006).
+      WEBSOCKET_URL = aws_apigatewayv2_stage.live.invoke_url
     }
   }
 

@@ -1,8 +1,9 @@
 """λ fuse: shuts every public route when a spend alarm fires (ADR-0017).
 
 Triggered through the alarm topic (SNS). Sets the throttle of every route of
-every Hookbox API stage to zero, so API Gateway answers 429 before any code
-runs. Reset: redeploy with Terraform, which restores the configured throttles.
+every stage of every Hookbox API (HTTP and WebSocket) to zero, so API Gateway
+refuses calls before any code runs. Reset: redeploy with Terraform, which
+restores the configured throttles.
 """
 
 import json
@@ -26,14 +27,26 @@ def handler(event, context):
 
 def trip(client, api_ids: list[str]) -> None:
     for api_id in api_ids:
-        stage = client.get_stage(ApiId=api_id, StageName="$default")
-        client.update_stage(
-            ApiId=api_id,
-            StageName="$default",
-            DefaultRouteSettings=_ZERO,
-            RouteSettings={route: _ZERO for route in stage.get("RouteSettings", {})},
-        )
+        # Every stage, whatever its name: the HTTP API's is "$default", the
+        # WebSocket API's is named.
+        for stage in _stages(client, api_id):
+            client.update_stage(
+                ApiId=api_id,
+                StageName=stage["StageName"],
+                DefaultRouteSettings=_ZERO,
+                RouteSettings={route: _ZERO for route in stage.get("RouteSettings", {})},
+            )
         log("fuse_tripped", apiId=api_id)
+
+
+def _stages(client, api_id: str) -> list[dict]:
+    stages, token = [], None
+    while True:
+        page = client.get_stages(ApiId=api_id, **({"NextToken": token} if token else {}))
+        stages.extend(page.get("Items", []))
+        token = page.get("NextToken")
+        if not token:
+            return stages
 
 
 def _is_fuse_alarm(record: dict, fuse_alarms: set[str]) -> bool:

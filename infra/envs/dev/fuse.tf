@@ -76,7 +76,7 @@ resource "aws_lambda_function" "fuse" {
 
   environment {
     variables = {
-      API_IDS = aws_apigatewayv2_api.http.id # the WebSocket API joins in M6
+      API_IDS = join(",", [aws_apigatewayv2_api.http.id, aws_apigatewayv2_api.ws.id])
       # The topic is shared with every alarm: only these two may trip the fuse.
       FUSE_ALARMS = join(",", [
         aws_cloudwatch_metric_alarm.fuse_hour.alarm_name,
@@ -96,17 +96,23 @@ resource "aws_lambda_permission" "fuse_from_sns" {
   source_arn    = aws_sns_topic.alarms.arn
 }
 
-# fuse may only read and change the throttles of Hookbox's own API stages.
+# fuse may only list, read and change the stages of Hookbox's own APIs.
 resource "aws_iam_role" "fuse" {
   name               = "${local.name_prefix}-fuse"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
 }
 
 data "aws_iam_policy_document" "fuse" {
+  # ".../stages" is the list (GetStages), ".../stages/*" each stage (UpdateStage).
   statement {
-    sid       = "Stages"
-    actions   = ["apigateway:GET", "apigateway:PATCH"]
-    resources = ["arn:aws:apigateway:us-east-1::/apis/${aws_apigatewayv2_api.http.id}/stages/*"]
+    sid     = "Stages"
+    actions = ["apigateway:GET", "apigateway:PATCH"]
+    resources = flatten([
+      for id in [aws_apigatewayv2_api.http.id, aws_apigatewayv2_api.ws.id] : [
+        "arn:aws:apigateway:us-east-1::/apis/${id}/stages",
+        "arn:aws:apigateway:us-east-1::/apis/${id}/stages/*",
+      ]
+    ])
   }
 
   # The stage has access logging, so API Gateway re-checks the caller's log

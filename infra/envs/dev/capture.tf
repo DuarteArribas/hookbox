@@ -31,6 +31,8 @@ resource "aws_lambda_function" "capture" {
   environment {
     variables = {
       TABLE_NAME = aws_dynamodb_table.data.name
+      # The management API of the WebSocket stage: where pushes are sent (M6-3).
+      WEBSOCKET_ENDPOINT = replace(aws_apigatewayv2_stage.live.invoke_url, "wss://", "https://")
     }
   }
 
@@ -69,6 +71,14 @@ data "aws_iam_policy_document" "capture" {
       aws_dynamodb_table.data.arn,
       "${aws_dynamodb_table.data.arn}/index/byDelivery",
     ]
+  }
+
+  # Send to open pages: only our WebSocket API, only its live stage, only POST
+  # (send). Not GET (read a connection) or DELETE (close one).
+  statement {
+    sid       = "Push"
+    actions   = ["execute-api:ManageConnections"]
+    resources = ["${aws_apigatewayv2_stage.live.execution_arn}/POST/@connections/*"]
   }
 
   statement {

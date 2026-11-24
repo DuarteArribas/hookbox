@@ -20,7 +20,7 @@ from decimal import Decimal
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import BotoCoreError, ClientError
 
-from hookbox import config, ids, store
+from hookbox import config, ids, store, views
 from hookbox.log import log
 from hookbox.problems import no_content, ok, problem
 
@@ -246,7 +246,11 @@ def list_requests(event: dict, table, bin_: dict, now_ms: int) -> dict:
     page = table.query(**arguments)
 
     now_s = now_ms // 1000
-    items = [_summary(item) for item in page["Items"] if int(item.get("ttl", now_s + 1)) > now_s]
+    items = [
+        views.request_summary(item)
+        for item in page["Items"]
+        if int(item.get("ttl", now_s + 1)) > now_s
+    ]
     last = page.get("LastEvaluatedKey")
     return ok({"items": items, "nextCursor": _encode_cursor(last["SK"]) if last else None})
 
@@ -270,7 +274,7 @@ def get_request(table, bin_: dict, request_id: str) -> dict:
     body = detail.get("body")
     return ok(
         {
-            **_summary(found["REQ"]),
+            **views.request_summary(found["REQ"]),
             "query": detail.get("query", ""),
             "headers": [list(pair) for pair in detail.get("headers", [])],
             "body": base64.b64encode(bytes(body.value) if body else b"").decode(),
@@ -303,7 +307,7 @@ def rename_request(event: dict, table, bin_: dict, request_id: str) -> dict:
         if _error_code(error) == "ConditionalCheckFailedException":
             return problem("not-found")
         raise
-    return ok(_summary(updated))
+    return ok(views.request_summary(updated))
 
 
 def delete_request(table, bin_: dict, request_id: str) -> dict:
@@ -368,25 +372,6 @@ def _bin_view(event: dict, meta: dict) -> dict:
         "idleExpiresAt": _iso(meta["idleExpiresAt"]),
         "maxExpiresAt": _iso(meta["maxExpiresAt"]),
         "requestCount": int(meta["requestCount"]),
-    }
-
-
-def _summary(item: dict) -> dict:
-    """The RequestSummary schema, from a REQ# item."""
-    return {
-        "requestId": item["SK"].removeprefix("REQ#"),
-        "receivedAt": item["receivedAt"],
-        "method": item["method"],
-        "path": item["path"],
-        "title": item["title"],
-        "sender": item.get("sender"),
-        "sourceIp": item["sourceIp"],
-        "protocol": item["protocol"],
-        "contentType": item.get("contentType"),
-        "bodySize": int(item["bodySize"]),
-        "truncated": bool(item["truncated"]),
-        "processingMs": int(item.get("processingMs", 0)),
-        "retryOf": item.get("retryOf"),
     }
 
 

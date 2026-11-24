@@ -3,21 +3,26 @@
 Steps, in order:
 1. find the bin (404)            2. count the capture (429)
 3. store the request (503)       4. update the bin's activity and count
-5. evict over the request cap    6. push to open pages (M6)
+5. evict over the request cap    6. push to open pages (newest 10)
 7. reply 200 {"ok": true}
 
 `200` means the request is stored, so steps 4 to 6 only log their failures.
 """
 
 import base64
+import json
 import math
+import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
+import boto3
 from boto3.dynamodb.conditions import Key
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
-from hookbox import config, ids, senders, store
+from hookbox import config, ids, senders, store, views
 from hookbox.log import log
 from hookbox.problems import ok, problem
 
@@ -28,7 +33,7 @@ def handler(event, context):
     now_ms = int(time.time() * 1000)
     aws_request_id = getattr(context, "aws_request_id", None)
     try:
-        return capture(event, store.table(), now_ms)
+        return capture(event, store.table(), now_ms, _connections_client())
     except (ClientError, BotoCoreError) as error:
         # Storage failed or timed out before the request was stored: the
         # sender should retry (04 errors). 503, never 404.
@@ -40,7 +45,7 @@ def handler(event, context):
         return problem("internal")
 
 
-def capture(event: dict, table, now_ms: int) -> dict:
+def capture(event: dict, table, now_ms: int, push_client=None) -> dict:
     token, _ = split_capture_path(event)
     bin_ = find_bin(table, token, now_ms)
     if bin_ is None:
@@ -63,6 +68,13 @@ def capture(event: dict, table, now_ms: int) -> dict:
     except (ClientError, BotoCoreError) as error:
         log("bin_update_failed", binId=bin_id, error=_error_code(error))
 
+    pushed = gone = None
+    if push_client is not None:
+        try:
+            pushed, gone = notify(table, push_client, bin_id, stored["summary"], now_ms)
+        except Exception as error:  # a push is a hint: it never fails the capture
+            log("push_failed", binId=bin_id, error=_error_code(error))
+
     log(
         "capture",
         status=200,
@@ -72,6 +84,8 @@ def capture(event: dict, table, now_ms: int) -> dict:
         bodySize=stored["bodySize"],
         truncated=stored["truncated"],
         evicted=evicted or None,
+        pushed=pushed,
+        gone=gone or None,
         latencyMs=int(time.time() * 1000) - now_ms,
     )
     return ok({"ok": True})
@@ -191,6 +205,7 @@ def store_request(table, bin_: dict, event: dict, now_ms: int) -> dict:
         summary["retryOf"] = retry_of
     _put_new(table, summary)
     return {
+        "summary": summary,
         "requestId": request_id,
         "sender": detected.sender,
         "bodySize": len(body),
@@ -269,6 +284,68 @@ def evict(table, bin_id: str, count: int) -> int:
             ExpressionAttributeValues={":minus": -deleted},
         )
     return deleted
+
+
+def notify(table, client, bin_id: str, summary: dict, now_ms: int) -> tuple[int, int]:
+    """Step 6: send the summary to the bin's open pages (ADR-0006, AP-8, AP-9).
+
+    Only the newest connections, so one capture costs at most a fixed number
+    of messages (push fan-out limit). Sends run in parallel and each gives up
+    quickly, so the push stays within the push time limit. A connection
+    reported as gone is deleted: that is how stale records are removed.
+    Returns (pushed, gone).
+    """
+    now_s = now_ms // 1000
+    newest = table.query(
+        KeyConditionExpression=Key("PK").eq(f"BIN#{bin_id}") & Key("SK").begins_with("CONN#"),
+        ScanIndexForward=False,  # newest first: the sort key starts with the connect time
+        Limit=config.PUSH_MAX_CONNECTIONS,
+        ConsistentRead=True,
+    )["Items"]
+    live = [item for item in newest if int(item["expiresAt"]) > now_s]
+    if not live:
+        return 0, 0
+
+    data = json.dumps({"type": "request.captured", "request": views.request_summary(summary)})
+    with ThreadPoolExecutor(max_workers=len(live)) as pool:
+        outcomes = list(pool.map(lambda item: _send(client, item["connectionId"], data), live))
+
+    gone = [item for item, outcome in zip(live, outcomes, strict=True) if outcome == "gone"]
+    for item in gone:
+        table.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
+    return outcomes.count("sent"), len(gone)
+
+
+def _send(client, connection_id: str, data: str) -> str:
+    try:
+        client.post_to_connection(ConnectionId=connection_id, Data=data.encode())
+        return "sent"
+    except ClientError as error:
+        return "gone" if _error_code(error) == "GoneException" else "failed"
+    except BotoCoreError:
+        return "failed"  # a timeout: the page catches up at its next re-list
+
+
+_client = None
+
+
+def _connections_client():
+    """API Gateway's management API for our WebSocket stage, or None before it exists."""
+    global _client
+    endpoint = os.environ.get("WEBSOCKET_ENDPOINT")
+    if not endpoint:
+        return None
+    if _client is None:
+        _client = boto3.client(
+            "apigatewaymanagementapi",
+            endpoint_url=endpoint,
+            config=Config(
+                connect_timeout=config.PUSH_CONNECT_TIMEOUT_S,
+                read_timeout=config.PUSH_READ_TIMEOUT_S,
+                retries={"max_attempts": 1},  # no retry: it would pass the time limit
+            ),
+        )
+    return _client
 
 
 def _put_new(table, item: dict) -> None:

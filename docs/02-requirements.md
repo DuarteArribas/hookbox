@@ -261,6 +261,7 @@ This table is the single home for every limit. Requirements refer to limits by n
 | Guest request cap | 100 requests per guest bin, oldest removed first | `decided` |
 | Guest bins created per IP | 10 per hour | `decided` |
 | Push ticket lifetime | 20 seconds, single use ([ADR-0006](adr/0006-push-websocket-tickets.md)) | `decided` |
+| Push fan-out | A capture is pushed to at most the **10 newest** connections of its bin. Bounds the messages one capture costs ([TM-24](05-threat-model.md#volume-and-cost)) | `decided` |
 | Live connection throttle | New connections (`$connect`): 0.5 per second, bursts of 5, the same as push tickets. With no keep-alive, about 300 quiet pages can stay connected at once ([04 reconnecting](04-detailed-design.md#reconnecting)) | `decided` |
 | Bin creation retry window | 5 minutes: a retry with the same `Idempotency-Key` gets the original reply ([FR-1](#guest-bin--v01)) | `decided` |
 | Guest idle timeout | 24 hours without activity | `decided` |

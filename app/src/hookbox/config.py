@@ -30,5 +30,9 @@ BINS_PER_IP_PER_HOUR = 10  # Guest bins created per IP (FR-5)
 IDEMPOTENCY_WINDOW_S = 5 * 60  # a retried creation is answered from the record (04 rules)
 TICKET_LIFETIME_S = 20  # a push ticket is valid for a few seconds (ADR-0006)
 CONNECTION_MAX_S = 2 * 3600  # API Gateway closes every WebSocket connection after 2 hours
+PUSH_MAX_CONNECTIONS = 10  # push fan-out: a capture reaches the bin's 10 newest connections
+# Push time limit (1 s): each send gives up after these, and sends run in parallel.
+PUSH_CONNECT_TIMEOUT_S = 0.5
+PUSH_READ_TIMEOUT_S = 0.5
 LIST_LIMIT_MAX = 100  # equals the guest request cap: one call loads the whole bin (ADR-0016)
 LIST_LIMIT_DEFAULT = 50

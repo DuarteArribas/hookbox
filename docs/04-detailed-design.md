@@ -1,6 +1,6 @@
 # 04: Detailed design
 
-> **Phase:** 4, Detailed design · **Status:** Approved (2026-11-18), revised during Phase 7 (no keep-alive) · **Last updated:** 2026-11-24
+> **Phase:** 4, Detailed design · **Status:** Approved (2026-11-18), revised during Phase 7 (no keep-alive, connection key) · **Last updated:** 2026-11-24
 > Builds on [03-architecture.md](03-architecture.md). The HTTP API contract is in [api/openapi.yaml](api/openapi.yaml).
 
 ## Conventions
@@ -105,7 +105,7 @@ All items live in **one DynamoDB table** per environment (`hookbox-<env>-data`),
 | Bin | `BIN#<binId>` | `META` | `viewTokenHash`, `captureToken`, `createdAt`, `lastActivityAt`, `idleExpiresAt`, `maxExpiresAt`, `requestCount`, `ttl` | AP-5, AP-6, AP-12, AP-22 |
 | Request summary | `BIN#<binId>` | `REQ#<requestId>` | see below | AP-3, AP-4, AP-7, AP-13, AP-14, AP-17–21 |
 | Request detail | `BIN#<binId>` | `BODY#<requestId>` | see below | AP-3, AP-7, AP-17, AP-19–21 |
-| Connection | `BIN#<binId>` | `CONN#<connectionId>` | `connectedAt`, `expiresAt`, `ttl` | AP-8, AP-9, AP-25, AP-28 |
+| Connection | `BIN#<binId>` | `CONN#<connect time, ms, 13 digits>#<connectionId>` | `connectionId`, `connectedAt`, `expiresAt`, `ttl` | AP-8, AP-9, AP-25, AP-28 |
 | Ticket | `TICKET#<ticket>` | `TICKET` | `binId`, `expiresAt`, `ttl` | AP-23, AP-24 |
 | Idempotency record | `IDEM#<idempotency key>` | `IDEM` | `binId`, `response` (the original creation response, view token included), `expiresAt`, `ttl` | AP-10 |
 | Bin counter | `COUNTER#BIN#<binId>#<window>` | `COUNTER` | `count`, `ttl` | AP-2 |
@@ -142,7 +142,7 @@ The index is **sparse**: only requests that carry a delivery ID have `deliveryKe
 | AP-4 | Query `byDelivery` for `<binId>#<delivery ID>` |
 | AP-5, AP-6 | One UpdateItem on `META`: set the activity and expiry times, add 1 to `requestCount`, **only if** the bin exists |
 | AP-7 | Query `REQ#` ascending to find the oldest, delete each one's `REQ#` and `BODY#`, subtract from `requestCount` |
-| AP-8 | Query `BIN#<binId>`, `begins_with CONN#`, skipping expired connections |
+| AP-8 | Query `BIN#<binId>`, `begins_with CONN#`, **newest first, at most the push fan-out limit** ([limits](02-requirements.md#limits)), skipping expired connections. The sort key starts with the connect time (revised in Phase 7), so the query reads only the connections it pushes to |
 | AP-10 | Transaction: put `META`, the token pointer and the idempotency record, each **only if** it doesn't exist. If the idempotency record already exists and hasn't expired, return its stored `response` instead of creating a bin |
 | AP-12 | GetItem `META`, then check expiry and compare the token's hash in constant time. Missing, expired or mismatched: `404` ([NFR-7](02-requirements.md#non-functional-requirements)) |
 | AP-13, AP-14 | Query `BIN#<binId>`, `begins_with REQ#`, descending or ascending, up to the requested page size |

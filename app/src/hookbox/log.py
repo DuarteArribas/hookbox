@@ -23,7 +23,9 @@ ALLOWED_FIELDS = frozenset(
         "awsRequestId",
         "apiId",
         "route",
-        "connectionId",  # API Gateway's ID for a WebSocket: not a secret, sending needs IAM
+        "connectionId",
+        "pushed",
+        "gone",  # API Gateway's ID for a WebSocket: not a secret, sending needs IAM
     }
 )
 

@@ -1,20 +1,24 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
-import { listRequests } from "../api/client";
+import { listRequests, createTicket } from "../api/client";
 import { loadRead } from "../inbox/readMarks";
 import { makeBin, makeSummary } from "../test/fixtures";
 import { BinPage } from "./BinPage";
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
+  createTicket: vi.fn(),
   listRequests: vi.fn(),
   getRequest: vi.fn(() => new Promise(() => {})), // the inspector stays "loading"
 }));
 
 const list = vi.mocked(listRequests);
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(createTicket).mockReturnValue(new Promise(() => {})); // stays offline
+});
 
 function renderPage() {
   render(

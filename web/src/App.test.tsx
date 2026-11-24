@@ -2,12 +2,13 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
-import { ApiError, createBin, deleteBin, getBin, listRequests } from "./api/client";
+import { ApiError, createBin, deleteBin, getBin, listRequests, createTicket } from "./api/client";
 import { loadBin, saveBin } from "./bin/storage";
 import { makeCreatedBin } from "./test/fixtures";
 
 vi.mock("./api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./api/client")>()),
+  createTicket: vi.fn(),
   createBin: vi.fn(),
   getBin: vi.fn(),
   listRequests: vi.fn(),
@@ -19,6 +20,7 @@ const url = "https://api.example.test/h/capture-token";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(createTicket).mockReturnValue(new Promise(() => {})); // stays offline
   vi.mocked(listRequests).mockResolvedValue([]);
 });
 

@@ -3,6 +3,7 @@ import type { RequestSummary } from "../api/client";
 import type { OpenedBin } from "../bin/openBin";
 import { useReadMarks } from "../inbox/useReadMarks";
 import { useRequests } from "../inbox/useRequests";
+import { useLive } from "../live/useLive";
 import { BinPanel } from "./BinPanel";
 import { Inbox } from "./Inbox";
 import { Inspector } from "./Inspector";
@@ -13,6 +14,11 @@ type Props = OpenedBin & { onDiscarded: () => void };
  * The list lives here, so a rename or delete in the inspector shows in the inbox at once. */
 export function BinPage({ bin, viewToken, replacedExpired, onDiscarded }: Props) {
   const requests = useRequests(bin.binId, viewToken);
+  const live = useLive(bin.binId, viewToken, {
+    onCaptured: requests.add,
+    onConnected: requests.reload,
+    onGone: onDiscarded, // the bin expired: open it again, which shows the expired notice
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { read, markRead } = useReadMarks(bin.binId);
 
@@ -67,6 +73,7 @@ export function BinPage({ bin, viewToken, replacedExpired, onDiscarded }: Props)
           binId={bin.binId}
           viewToken={viewToken}
           state={requests.state}
+          live={live}
           onReload={requests.reload}
           onAllDeleted={allDeleted}
           read={read}

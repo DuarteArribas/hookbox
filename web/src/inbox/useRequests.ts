@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listRequests, type RequestSummary } from "../api/client";
 
 export type RequestsState =
@@ -6,16 +6,23 @@ export type RequestsState =
   | { status: "ready"; items: RequestSummary[] }
   | { status: "error"; error: unknown };
 
-/** The bin's requests: loaded on mount and on reload(). Live updates arrive in M6. */
+/** The bin's requests: loaded on mount and on reload(), plus requests pushed live. */
 export function useRequests(binId: string, viewToken: string) {
   const [state, setState] = useState<RequestsState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // Requests pushed while a list is on its way: the list may have been read
+  // before they were stored, so they're merged back in (ADR-0016).
+  const pushedDuringList = useRef<RequestSummary[]>([]);
 
   useEffect(() => {
     let ignore = false;
+    pushedDuringList.current = [];
     listRequests(binId, viewToken).then(
       (items) => {
-        if (!ignore) setState({ status: "ready", items });
+        if (ignore) return;
+        const listed = new Set(items.map((item) => item.requestId));
+        const missed = pushedDuringList.current.filter((item) => !listed.has(item.requestId));
+        setState({ status: "ready", items: [...missed, ...items] });
       },
       (error: unknown) => {
         if (!ignore) setState({ status: "error", error });
@@ -38,5 +45,13 @@ export function useRequests(binId: string, viewToken: string) {
     );
   }
 
-  return { state, reload, update };
+  /** A request pushed live: added once, however many times it arrives. */
+  function add(summary: RequestSummary) {
+    pushedDuringList.current.push(summary);
+    update((items) =>
+      items.some((item) => item.requestId === summary.requestId) ? items : [summary, ...items],
+    );
+  }
+
+  return { state, reload, update, add };
 }

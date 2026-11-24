@@ -9,12 +9,14 @@ import {
   listRequests,
   renameRequest,
   type CapturedRequest,
+  createTicket,
 } from "../api/client";
 import { makeBin, makeSummary } from "../test/fixtures";
 import { BinPage } from "./BinPage";
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
+  createTicket: vi.fn(),
   listRequests: vi.fn(),
   getRequest: vi.fn(),
   renameRequest: vi.fn(),
@@ -47,7 +49,10 @@ async function open(request: CapturedRequest, others: CapturedRequest[] = []) {
   return { user, inspector: await screen.findByRole("region", { name: "Inspector" }) };
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(createTicket).mockReturnValue(new Promise(() => {})); // stays offline
+});
 
 it("shows the title, summary line and formatted body (FR-15 to FR-18)", async () => {
   const { inspector } = await open(

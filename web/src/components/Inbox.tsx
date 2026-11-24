@@ -3,6 +3,7 @@ import { ApiError, deleteAllRequests, type RequestSummary } from "../api/client"
 import { describeError } from "../api/describeError";
 import { useNow } from "../bin/useNow";
 import type { RequestsState } from "../inbox/useRequests";
+import type { LiveStatus } from "../live/useLive";
 import { ConfirmButton } from "./ConfirmButton";
 import { useAction } from "./useAction";
 import {
@@ -19,6 +20,8 @@ type Props = {
   binId: string;
   viewToken: string;
   state: RequestsState;
+  /** The live connection; absent where the inbox is shown without one. */
+  live?: LiveStatus;
   onReload: () => void;
   onAllDeleted: () => void;
   read: Set<string>;
@@ -28,7 +31,8 @@ type Props = {
 
 /** The bin's requests (FR-9 to FR-12). Everything shown is captured text, rendered as text. */
 export function Inbox(props: Props) {
-  const { binId, viewToken, state, onReload, onAllDeleted, read, selectedId, onSelect } = props;
+  const { binId, viewToken, state, live, onReload, onAllDeleted, read, selectedId, onSelect } =
+    props;
   const deleteAll = useAction(async () => {
     await deleteAllRequests(binId, viewToken);
     onAllDeleted();
@@ -69,6 +73,7 @@ export function Inbox(props: Props) {
           {unread > 0 && <span className="unread-count"> · {unread} unread</span>}
         </h2>
         <span className="actions">
+          {live && <LiveBadge status={live} />}{" "}
           {items.length > 0 && (
             <ConfirmButton
               label="delete all"
@@ -221,5 +226,20 @@ function RequestRow({ item, unread, selected, now, onSelect }: RowProps) {
         {item.retryOf && <span className="tag">retry</span>}
       </button>
     </li>
+  );
+}
+
+const LIVE_LABELS: Record<LiveStatus, string> = {
+  connecting: "connecting…",
+  live: "live",
+  reconnecting: "reconnecting…",
+};
+
+/** Whether new requests appear by themselves. Announced politely to screen readers. */
+function LiveBadge({ status }: { status: LiveStatus }) {
+  return (
+    <span className={`live live-${status}`} aria-live="polite">
+      <span aria-hidden="true">{status === "live" ? "●" : "○"}</span> {LIVE_LABELS[status]}
+    </span>
   );
 }

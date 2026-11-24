@@ -78,6 +78,11 @@ export function deleteAllRequests(binId: string, viewToken: string): Promise<voi
   return call("DELETE", `bins/${encodeURIComponent(binId)}/requests`, auth(viewToken));
 }
 
+/** A single-use ticket and the WebSocket URL to open with it (ADR-0006). */
+export function createTicket(binId: string, viewToken: string): Promise<{ url: string }> {
+  return call("POST", `bins/${encodeURIComponent(binId)}/tickets`, auth(viewToken));
+}
+
 export function deleteBin(binId: string, viewToken: string): Promise<void> {
   return call("DELETE", `bins/${encodeURIComponent(binId)}`, auth(viewToken));
 }

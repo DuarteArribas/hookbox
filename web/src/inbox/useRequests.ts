@@ -31,5 +31,12 @@ export function useRequests(binId: string, viewToken: string) {
     setAttempt((n) => n + 1);
   }
 
-  return { state, reload };
+  /** Apply a change the server has confirmed (rename, delete) without reloading. */
+  function update(change: (items: RequestSummary[]) => RequestSummary[]) {
+    setState((current) =>
+      current.status === "ready" ? { status: "ready", items: change(current.items) } : current,
+    );
+  }
+
+  return { state, reload, update };
 }

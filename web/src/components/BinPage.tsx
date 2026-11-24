@@ -1,12 +1,18 @@
 import { useState } from "react";
+import type { RequestSummary } from "../api/client";
 import type { OpenedBin } from "../bin/openBin";
 import { useReadMarks } from "../inbox/useReadMarks";
+import { useRequests } from "../inbox/useRequests";
 import { BinPanel } from "./BinPanel";
 import { Inbox } from "./Inbox";
 import { Inspector } from "./Inspector";
 
-/** An opened bin: its URL and deadlines, its inbox, and the selected request. */
-export function BinPage({ bin, viewToken, replacedExpired }: OpenedBin) {
+type Props = OpenedBin & { onDiscarded: () => void };
+
+/** An opened bin: its URL and deadlines, its inbox, and the selected request.
+ * The list lives here, so a rename or delete in the inspector shows in the inbox at once. */
+export function BinPage({ bin, viewToken, replacedExpired, onDiscarded }: Props) {
+  const requests = useRequests(bin.binId, viewToken);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { read, markRead } = useReadMarks(bin.binId);
 
@@ -15,13 +21,37 @@ export function BinPage({ bin, viewToken, replacedExpired }: OpenedBin) {
     markRead(requestId); // opening a request marks it read (FR-9)
   }
 
+  function renamed(summary: RequestSummary) {
+    requests.update((items) =>
+      items.map((item) => (item.requestId === summary.requestId ? summary : item)),
+    );
+  }
+
+  function deleted(requestId: string) {
+    requests.update((items) => items.filter((item) => item.requestId !== requestId));
+    setSelectedId(null);
+  }
+
+  function allDeleted() {
+    requests.update(() => []);
+    setSelectedId(null);
+  }
+
   return (
     <>
-      <BinPanel bin={bin} replacedExpired={replacedExpired} />
+      <BinPanel
+        bin={bin}
+        viewToken={viewToken}
+        replacedExpired={replacedExpired}
+        onDiscarded={onDiscarded}
+      />
       <div className="workspace">
         <Inbox
           binId={bin.binId}
           viewToken={viewToken}
+          state={requests.state}
+          onReload={requests.reload}
+          onAllDeleted={allDeleted}
           read={read}
           selectedId={selectedId}
           onSelect={select}
@@ -33,6 +63,8 @@ export function BinPage({ bin, viewToken, replacedExpired }: OpenedBin) {
             viewToken={viewToken}
             requestId={selectedId}
             onSelect={select}
+            onRenamed={renamed}
+            onDeleted={deleted}
             onClose={() => setSelectedId(null)}
           />
         )}

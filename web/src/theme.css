@@ -147,12 +147,6 @@ select {
   white-space: nowrap;
 }
 
-.inbox {
-  margin-top: calc(var(--space) * 3);
-  padding-top: calc(var(--space) * 2);
-  border-top: 1px solid var(--border);
-}
-
 .inbox-head {
   display: flex;
   gap: var(--space);
@@ -243,6 +237,133 @@ select {
   padding: 0 0.4em;
   border: 1px solid var(--warn);
   color: var(--warn);
+}
+
+h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.workspace {
+  display: grid;
+  gap: calc(var(--space) * 3);
+  margin-top: calc(var(--space) * 3);
+  padding-top: calc(var(--space) * 2);
+  border-top: 1px solid var(--border);
+}
+
+@media (min-width: 64rem) {
+  .workspace:has(.inspector) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.inspector > * + *,
+.inspector section {
+  margin-top: var(--space);
+}
+
+.inspector section {
+  margin-top: calc(var(--space) * 2);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  align-items: center;
+}
+
+.inspector > .section-head {
+  justify-content: space-between;
+}
+
+.request-title {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  margin: var(--space) 0;
+}
+
+.tag-plain {
+  padding: 0 0.4em;
+  border: 1px solid var(--border);
+  color: var(--dim);
+}
+
+button.tag {
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.input {
+  width: 18rem;
+  max-width: 100%;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+.code {
+  max-height: 32rem;
+  margin: var(--space) 0;
+  padding: var(--space);
+  overflow: auto;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kv {
+  width: 100%;
+  margin: var(--space) 0;
+  border-collapse: collapse;
+}
+
+.kv th,
+.kv td {
+  padding: 0.15rem var(--space);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.kv th {
+  width: 35%;
+  color: var(--link);
+  font-weight: normal;
+}
+
+details summary {
+  color: var(--dim);
+  cursor: pointer;
 }
 
 .prompt {

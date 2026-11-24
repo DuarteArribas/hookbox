@@ -6,6 +6,7 @@ export type Bin = components["schemas"]["Bin"];
 export type CreatedBin = components["schemas"]["CreatedBin"];
 export type Problem = components["schemas"]["Problem"];
 export type RequestSummary = components["schemas"]["RequestSummary"];
+export type CapturedRequest = components["schemas"]["CapturedRequest"];
 type RequestPage = { items: RequestSummary[]; nextCursor?: string | null };
 
 /** A reply that isn't 2xx, or no reply at all (status 0). */
@@ -50,6 +51,15 @@ export async function listRequests(binId: string, viewToken: string): Promise<Re
     if (!cursor) break;
   }
   return items;
+}
+
+export function getRequest(
+  binId: string,
+  viewToken: string,
+  requestId: string,
+): Promise<CapturedRequest> {
+  const path = `bins/${encodeURIComponent(binId)}/requests/${encodeURIComponent(requestId)}`;
+  return call("GET", path, auth(viewToken));
 }
 
 function auth(viewToken: string): Record<string, string> {

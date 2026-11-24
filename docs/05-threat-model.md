@@ -1,6 +1,6 @@
 # 05: Threat model
 
-> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-18
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (TM-23) · **Last updated:** 2026-11-24
 > Builds on [03-architecture.md](03-architecture.md) and [04-detailed-design.md](04-detailed-design.md). Covers v0.1. Later versions get their own review.
 
 ## Conventions
@@ -62,6 +62,7 @@
 | TM-9 | Secrets or personal data in captured requests, exposed later | I | Stored for at most the guest maximum lifetime, deleted on request ([FR-13](02-requirements.md#inbox--v01)), encrypted, never logged ([NFR-9](02-requirements.md#non-functional-requirements)). The page tells visitors who can see what they send, for how long, and not to send production secrets ([FR-35](02-requirements.md#guest-bin--v01)) | `designed`, plus `agreed` |
 | TM-10 | Hookbox used as free storage or a dead drop | (abuse) | Bins expire within the guest maximum lifetime and hold at most the request cap, with bodies cut at the maximum body size ([limits](02-requirements.md#limits)). Bins can't be listed or discovered | `accepted` |
 | TM-11 | ~~Custom responses (FR-31) used to serve content from Hookbox's domain~~ | (abuse) | This model covers v0.1 only. v0.2 gets its own review | `withdrawn` |
+| TM-23 | "Copy as curl" ([FR-20](02-requirements.md#inspector--v01)) turns a crafted header or body into a shell command that runs on the developer's machine when pasted (command injection). *Found in Phase 7* | T, E | Every captured value in the command is single-quoted for POSIX shells, so the shell treats it as data. Binary bodies travel as base64. Tested with hostile headers and bodies. The command targets POSIX shells (bash, zsh), not Windows `cmd` or PowerShell | `agreed` |
 
 ### Volume and cost
 

@@ -98,8 +98,9 @@ resource "aws_lambda_permission" "fuse_from_sns" {
 
 # fuse may only list, read and change the stages of Hookbox's own APIs.
 resource "aws_iam_role" "fuse" {
-  name               = "${local.name_prefix}-fuse"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+  name                 = "${local.name_prefix}-fuse"
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume.json
+  permissions_boundary = data.aws_iam_policy.app_boundary.arn
 }
 
 data "aws_iam_policy_document" "fuse" {

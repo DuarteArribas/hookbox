@@ -29,8 +29,9 @@ resource "aws_lambda_function" "api" {
 }
 
 resource "aws_iam_role" "api" {
-  name               = "${local.name_prefix}-api"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+  name                 = "${local.name_prefix}-api"
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume.json
+  permissions_boundary = data.aws_iam_policy.app_boundary.arn
 }
 
 # Only the calls api.py makes, only on the table. No index (api never reads

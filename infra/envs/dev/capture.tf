@@ -41,8 +41,15 @@ resource "aws_lambda_function" "capture" {
 
 # The role capture runs as: least privilege (TM-18).
 resource "aws_iam_role" "capture" {
-  name               = "${local.name_prefix}-capture"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+  name                 = "${local.name_prefix}-capture"
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume.json
+  permissions_boundary = data.aws_iam_policy.app_boundary.arn
+}
+
+# Every function role carries this ceiling (ADR-0021). It's created in
+# infra/bootstrap, so bootstrap is applied first.
+data "aws_iam_policy" "app_boundary" {
+  name = "hookbox-app-boundary"
 }
 
 # Who may use the role: only the Lambda service.

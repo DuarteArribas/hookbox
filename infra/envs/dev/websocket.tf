@@ -92,8 +92,9 @@ resource "aws_lambda_permission" "push_from_ws" {
 }
 
 resource "aws_iam_role" "push" {
-  name               = "${local.name_prefix}-push"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+  name                 = "${local.name_prefix}-push"
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume.json
+  permissions_boundary = data.aws_iam_policy.app_boundary.arn
 }
 
 # The two writes of M6-2: consume a ticket (AP-24, a conditional DeleteItem)

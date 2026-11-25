@@ -5,6 +5,10 @@ locals {
   # Global capture ceiling (limits table): all bins together.
   capture_ceiling = { rate = 10, burst = 50 }
 
+  # Push fan-out (limits table): a capture reaches at most this many connections.
+  # Must match PUSH_MAX_CONNECTIONS in app/src/hookbox/config.py.
+  push_fan_out = 10
+
   # Page API throttle (limits table): one shared rate per route, for all visitors.
   page_throttles = {
     read   = { rate = 5, burst = 20 }

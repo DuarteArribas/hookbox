@@ -11,15 +11,19 @@ from hookbox import capture, config, push
 class FakeConnections:
     """The management API: records sends; some connections are gone or slow."""
 
-    def __init__(self, gone=(), slow=()):
-        self.gone, self.slow = set(gone), set(slow)
+    def __init__(self, gone=(), slow=(), refused=()):
+        self.gone, self.slow, self.refused = set(gone), set(slow), set(refused)
         self.sent = {}
+        self.tries = {}
 
     def post_to_connection(self, ConnectionId, Data):
+        self.tries[ConnectionId] = self.tries.get(ConnectionId, 0) + 1
         if ConnectionId in self.gone:
             raise ClientError({"Error": {"Code": "GoneException"}}, "PostToConnection")
-        if ConnectionId in self.slow:
+        if ConnectionId in self.slow:  # times out every time
             raise ConnectTimeoutError(endpoint_url="https://ws.example")
+        if ConnectionId in self.refused:  # the stage's throttle said no (M6-5)
+            raise ClientError({"Error": {"Code": "TooManyRequestsException"}}, "PostToConnection")
         self.sent[ConnectionId] = json.loads(Data)
 
 
@@ -95,8 +99,23 @@ def test_a_failed_push_never_fails_the_capture(table, capsys):
     assert reply["statusCode"] == 200
     assert set(client.sent) == {"fine="}
     assert connections(table, bin_["binId"]) == {"slow=", "fine="}  # slow isn't gone
-    line = json.loads(capsys.readouterr().out.splitlines()[-1])
-    assert (line["event"], line["status"], line["pushed"]) == ("capture", 200, 1)
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    failed = [line for line in lines if line["event"] == "push_failed"]
+    assert [(f["connectionId"], f["error"]) for f in failed] == [("slow=", "ConnectTimeoutError")]
+    assert (lines[-1]["event"], lines[-1]["status"], lines[-1]["pushed"]) == ("capture", 200, 1)
+
+
+def test_a_refused_send_is_logged_with_its_reason(table, capsys):
+    bin_ = make_bin(table)
+    connect(table, bin_["binId"], "busy=", NOW_MS - 1000)
+    client = FakeConnections(refused={"busy="})
+
+    reply = capture.capture(make_event(bin_["token"]), table, NOW_MS, client)
+
+    assert reply["statusCode"] == 200
+    assert client.tries["busy="] == 1  # one try: the page catches up at its next re-list
+    first = json.loads(capsys.readouterr().out.splitlines()[0])
+    assert (first["event"], first["error"]) == ("push_failed", "TooManyRequestsException")
 
 
 def test_an_unexpected_push_error_still_replies_200(table, capsys):

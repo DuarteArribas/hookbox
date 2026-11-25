@@ -313,17 +313,22 @@ def notify(table, client, bin_id: str, summary: dict, now_ms: int) -> tuple[int,
     gone = [item for item, outcome in zip(live, outcomes, strict=True) if outcome == "gone"]
     for item in gone:
         table.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
+    for item, outcome in zip(live, outcomes, strict=True):
+        if outcome not in ("sent", "gone"):  # the page catches up at its next re-list
+            log("push_failed", binId=bin_id, connectionId=item["connectionId"], error=outcome)
     return outcomes.count("sent"), len(gone)
 
 
 def _send(client, connection_id: str, data: str) -> str:
+    """The outcome: "sent", "gone", or the error code of a failed send."""
     try:
         client.post_to_connection(ConnectionId=connection_id, Data=data.encode())
         return "sent"
     except ClientError as error:
-        return "gone" if _error_code(error) == "GoneException" else "failed"
-    except BotoCoreError:
-        return "failed"  # a timeout: the page catches up at its next re-list
+        code = _error_code(error)
+        return "gone" if code == "GoneException" else code
+    except BotoCoreError as error:  # e.g. a timeout: the page catches up at its next re-list
+        return type(error).__name__
 
 
 _client = None

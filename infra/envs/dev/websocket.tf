@@ -31,10 +31,13 @@ resource "aws_apigatewayv2_stage" "live" {
   name        = "live" # part of the URL: wss://<id>.execute-api.us-east-1.amazonaws.com/live
   auto_deploy = true
 
-  # Routes without their own setting get this, never the account maximum.
+  # The stage default also throttles capture's sends to open pages (the
+  # @connections API): measured in M6-5, when a default sized for tickets
+  # refused about 1 push in 6. Sized for the most pushes there can be: the
+  # global capture ceiling × the push fan-out (TM-24).
   default_route_settings {
-    throttling_rate_limit  = local.page_throttles.ticket.rate
-    throttling_burst_limit = local.page_throttles.ticket.burst
+    throttling_rate_limit  = local.capture_ceiling.rate * local.push_fan_out
+    throttling_burst_limit = local.capture_ceiling.burst * local.push_fan_out
   }
 
   # One connection per ticket, so $connect never needs more than the ticket

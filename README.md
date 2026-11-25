@@ -176,6 +176,7 @@ app/
 web/
   src/                    the React app: components, theme.css, api/ (client and generated types)
   index.html              the page Vite builds the app into
+  scripts/                dev-only measurement scripts (Node)
   package.json            npm scripts and dependencies (locked in package-lock.json)
 infra/
   bootstrap/              prerequisites for remote state and CI (local state)
@@ -225,17 +226,23 @@ filter @type = "REPORT"
 | stats count(*) as requests, pct(serverMs, 50) as p50, pct(serverMs, 95) as p95, max(serverMs) as worst by cold
 ```
 
+To measure freshness (NFR-2: a captured request reaches an open page within 1 s, p95), run the Node script. It creates its own bin, connects as the page does, sends webhooks one at a time, times each push, and deletes the bin:
+
+```sh
+node web/scripts/measure-freshness.mjs "$(terraform -chdir=infra/envs/dev output -raw api_url)"
+```
+
 ## Roadmap
 
 | Milestone | Scope |
 | --- | --- |
-| **M0** | Repository foundations, AWS account |
+| M0 | Repository foundations, AWS account |
 | M1 | A first Lambda, by hand |
 | M2 | Terraform basics |
 | M3 | Capture path, with cost guardrails |
 | M4 | Page API |
 | M5 | Frontend |
-| M6 | Live push |
+| **M6** | Live push |
 | M7 | CI/CD |
 | M8 | Terraform module and prod environment |
 | M9 | Observability, then the **v0.1** release |

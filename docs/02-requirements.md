@@ -225,7 +225,7 @@
 | ID | Category | Requirement | Source |
 | --- | --- | --- | --- |
 | **NFR-1** | Performance | Capture endpoint, measured on the server: **warm p95 < 300 ms**. Cold starts take about 2.5 s at p95 and are accepted ([ADR-0019](adr/0019-accept-cold-starts.md)); at low traffic, most captures are cold. *Restated in Phase 7 from the M3-12 measurements: warm p95 162 ms, cold p95 2,473 ms* | `decided` |
-| **NFR-2** | Freshness | A captured request appears on an open bin page **within 1 s (p95)**. This requires the server to push updates to the browser | `decided` |
+| **NFR-2** | Freshness | A captured request appears on an open bin page **within 1 s (p95)**. This requires the server to push updates to the browser. *Measured in M6-5 (`web/scripts/measure-freshness.mjs`, 50 sends, from sending the webhook to the push arriving): p50 381 ms, p95 859 ms, with the one push that never arrived counted as late. A missed push reaches the page at its next re-list* | `decided` |
 | **NFR-3** | Performance | Loading the inbox: **p95 < 500 ms** | `decided` |
 | **NFR-4** | Availability | Capture endpoint: **99.5%** successful responses per calendar month (error budget ≈ 3.6 h). The web page: best effort | `decided` |
 | **NFR-5** | Durability | If Hookbox replies `200` to a capture, that request **will** appear. No silent loss | `decided` |
@@ -262,7 +262,7 @@ This table is the single home for every limit. Requirements refer to limits by n
 | Guest bins created per IP | 10 per hour | `decided` |
 | Push ticket lifetime | 20 seconds, single use ([ADR-0006](adr/0006-push-websocket-tickets.md)) | `decided` |
 | Push fan-out | A capture is pushed to at most the **10 newest** connections of its bin. Bounds the messages one capture costs ([TM-24](05-threat-model.md#volume-and-cost)) | `decided` |
-| Live connection throttle | New connections (`$connect`): 0.5 per second, bursts of 5, the same as push tickets. With no keep-alive, about 300 quiet pages can stay connected at once ([04 reconnecting](04-detailed-design.md#reconnecting)) | `decided` |
+| Live connection throttle | New connections (`$connect`): 0.5 per second, bursts of 5, the same as push tickets. With no keep-alive, about 300 quiet pages can stay connected at once ([04 reconnecting](04-detailed-design.md#reconnecting)). Pushes to open pages: 100 per second, bursts of 500, the global capture ceiling × the push fan-out. API Gateway counts pushes against the WebSocket stage's default throttle (`measured` in M6-5) | `decided` |
 | Bin creation retry window | 5 minutes: a retry with the same `Idempotency-Key` gets the original reply ([FR-1](#guest-bin--v01)) | `decided` |
 | Guest idle timeout | 24 hours without activity | `decided` |
 | Guest maximum lifetime | 7 days after creation | `decided` |

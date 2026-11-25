@@ -4,7 +4,7 @@ A webhook inbox. Open the page, get a private capture URL, point a webhook sende
 
 Hookbox **records** requests so you can understand a webhook before writing the code that handles it. It never acts on them or forwards them.
 
-> **Status:** in development (milestone M5, the frontend). A dev environment runs on AWS; there is no release yet. See the [roadmap](#roadmap).
+> **Status:** in development (milestone M7, CI/CD). A dev environment runs on AWS; there is no release yet. See the [roadmap](#roadmap).
 
 ## Features (v0.1)
 
@@ -151,6 +151,14 @@ Values that must stay out of the repository go in git-ignored files, each with a
 | `infra/envs/dev/terraform.tfvars` | `alert_email`: subscribed to the alarm topic (spend fuse and, later, alarms). Copy [`terraform.tfvars.example`](infra/envs/dev/terraform.tfvars.example) and confirm the subscription email AWS sends |
 | `web/.env.local` | `VITE_API_URL`: the page API the frontend calls during local development. Copy [`.env.example`](web/.env.example). Not a secret, but it differs per environment. The deploy script sets it from Terraform instead |
 
+CI reads these from the repository's settings (**Settings → Secrets and variables → Actions**):
+
+| Name | Kind | Holds |
+| --- | --- | --- |
+| `AWS_PLAN_ROLE_ARN` | variable | The plan role, from `terraform -chdir=infra/bootstrap output -raw ci_plan_role_arn` |
+| `AWS_DEPLOY_ROLE_ARN` | variable | The deploy role, from `terraform -chdir=infra/bootstrap output -raw ci_deploy_role_arn` |
+| `ALERT_EMAIL` | secret | The same `alert_email` as dev's `terraform.tfvars`. Set it twice: as an Actions secret and as a Dependabot secret (`gh secret set ALERT_EMAIL --app dependabot`), because Dependabot's pull requests only see Dependabot secrets |
+
 Limits are defined in [docs/02-requirements.md](docs/02-requirements.md#limits).
 
 ## Project structure
@@ -169,6 +177,7 @@ docs/
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests
+.github/workflows/       CI: pull-request.yml (checks and plan)
 app/
   src/hookbox/            the Lambda functions' code (capture.py, shared modules)
   tests/                  pytest tests, against an in-memory fake DynamoDB (moto)
@@ -232,6 +241,13 @@ To measure freshness (NFR-2: a captured request reaches an open page within 1 s,
 node web/scripts/measure-freshness.mjs "$(terraform -chdir=infra/envs/dev output -raw api_url)"
 ```
 
+### In CI
+
+Every pull request runs [`.github/workflows/pull-request.yml`](.github/workflows/pull-request.yml) ([ADR-0012](docs/adr/0012-ci-cd-github-actions-oidc.md)):
+
+- **checks**, with no AWS access: a gitleaks scan of the pull request's commits, every pre-commit hook on all files, `terraform validate`, the Python tests, and the frontend tests and build.
+- **plan**: `terraform plan` for dev with the read-only plan role ([ADR-0021](docs/adr/0021-ci-role-permissions.md)), shown on the run's summary page. Pull requests from forks don't get this job.
+
 ## Roadmap
 
 | Milestone | Scope |
@@ -242,8 +258,8 @@ node web/scripts/measure-freshness.mjs "$(terraform -chdir=infra/envs/dev output
 | M3 | Capture path, with cost guardrails |
 | M4 | Page API |
 | M5 | Frontend |
-| **M6** | Live push |
-| M7 | CI/CD |
+| M6 | Live push |
+| **M7** | CI/CD |
 | M8 | Terraform module and prod environment |
 | M9 | Observability, then the **v0.1** release |
 

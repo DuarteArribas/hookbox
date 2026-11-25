@@ -1,6 +1,7 @@
 variable "alert_email" {
-  description = "Email address subscribed to the alarm topic. Set it in terraform.tfvars, which is git-ignored."
+  description = "Email address subscribed to the alarm topic. Set it in terraform.tfvars, which is git-ignored, and as the ALERT_EMAIL secret for CI."
   type        = string
+  sensitive   = true # plans show "(sensitive value)", so CI's plan summary never shows it
 }
 
 # Spend fuse thresholds (limits table, 06 cost estimate): table write units.

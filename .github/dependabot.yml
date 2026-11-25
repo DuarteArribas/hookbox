@@ -1,7 +1,6 @@
 # Dependabot version updates: pull requests that bump pinned versions.
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
-# Each package manager gets an entry when its first files are added
-# (github-actions in M7).
+# Each package manager gets an entry when its first files are added.
 
 version: 2
 
@@ -59,3 +58,17 @@ updates:
       # typescript-eslint and openapi-typescript support TypeScript 5 only.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+
+  # GitHub Actions in .github/workflows, pinned to commits. A new version waits
+  # 14 days first, as for npm.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      github-actions:
+        patterns: ["*"]

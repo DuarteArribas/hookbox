@@ -1,3 +1,3 @@
 # Copy to terraform.tfvars (git-ignored) and fill in.
 alert_email = "you@example.com"
-github_repository = "owner/name"
+github_subject_prefix = "repo:owner@123/name@456"

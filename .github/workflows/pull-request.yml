@@ -1,0 +1,150 @@
+# Pull request checks (ADR-0012, M7-2). Two jobs:
+# - checks: everything that needs no AWS access. It runs third-party code
+#   (npm and Python packages, hooks), so it never gets an AWS role.
+# - plan: terraform plan for dev with the read-only plan role (ADR-0021).
+#
+# Third-party actions are pinned to a commit, not a tag a maintainer can move.
+# Dependabot updates the pins (.github/dependabot.yml).
+
+name: pull request
+
+on:
+  pull_request:
+
+# Nothing by default: each job asks for exactly what it needs.
+permissions: {}
+
+# A new push to the same pull request cancels the run in progress.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  TERRAFORM_VERSION: 1.17.2
+  TFLINT_VERSION: v0.66.0
+  PRE_COMMIT_VERSION: 4.7.0
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the whole history: gitleaks scans the pull request's commits
+          persist-credentials: false # no Git token left on disk for later steps
+
+      # The secret scan. The gitleaks pre-commit hook scans staged changes only,
+      # which are empty here, so CI scans every commit in the pull request. A
+      # downloaded binary, checked against the release's published checksum.
+      - name: gitleaks (pull request commits)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          curl -sSfL -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks && rm gitleaks.tar.gz
+          ./gitleaks git --redact --verbose --log-opts="${BASE}..${HEAD}" .
+          rm gitleaks
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+
+      - name: install frontend packages
+        run: npm ci --prefix web
+
+      - name: install TFLint plugins
+        run: tflint --init --config="$PWD/.tflint.hcl"
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # avoids GitHub's anonymous download limit
+
+      # The same hooks as every commit: formatters, linters, type check, the API
+      # types against the contract. A hook that changes a file fails the job.
+      - name: pre-commit hooks
+        run: uvx "pre-commit==${PRE_COMMIT_VERSION}" run --all-files --show-diff-on-failure
+        env:
+          SKIP: gitleaks # scanned above, over the pull request's commits
+
+      - name: terraform validate
+        run: |
+          for root in infra/bootstrap infra/envs/dev; do
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$root" validate
+          done
+
+      - name: Python tests
+        run: uv run --directory app --locked pytest
+
+      - name: frontend tests and build
+        run: |
+          npm --prefix web test
+          npm --prefix web run build
+
+  plan:
+    name: terraform plan (dev)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Forks get no AWS access: GitHub gives them no identity token anyway.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for its identity token (OIDC)
+    env:
+      # From the repository's secrets (Dependabot's secrets on its pull requests).
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      # Token from GitHub → AWS STS → temporary credentials for the plan role.
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: terraform init
+        run: terraform -chdir=infra/envs/dev init -input=false -lockfile=readonly
+
+      - name: terraform plan
+        run: |
+          set -o pipefail
+          terraform -chdir=infra/envs/dev plan -input=false -no-color -lock-timeout=2m | tee plan.txt
+
+      # The plan on the run's summary page, next to the code changes.
+      - name: plan summary
+        if: always()
+        run: |
+          {
+            echo "### terraform plan: dev"
+            grep -E '^(Plan:|No changes\.)' plan.txt || echo "The plan didn't finish: see the job log."
+            echo
+            echo "<details><summary>Full plan</summary>"
+            echo
+            echo '```text'
+            cat plan.txt
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"

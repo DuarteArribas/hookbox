@@ -1,6 +1,6 @@
 # 03: Architecture
 
-> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn, re-list on reconnect), Phase 5 (spend fuse) · **Last updated:** 2026-11-18
+> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn, re-list on reconnect), Phase 5 (spend fuse), Phase 7 (ADR-0020, ADR-0021) · **Last updated:** 2026-11-25
 > Builds on [02-requirements.md](02-requirements.md). Each significant decision is recorded as an ADR in [adr/](adr/).
 
 ## Conventions
@@ -253,6 +253,7 @@ Before the first run, the maintainer applies `infra/bootstrap` once from their m
 | [0018](adr/0018-classic-aws-account.md) | A classic AWS account ("Sign up for AWS (advanced)") on the Free plan | Accepted |
 | [0019](adr/0019-accept-cold-starts.md) | Keep serverless capture and accept cold starts (reviews 0002's reversal trigger) | Accepted |
 | [0020](adr/0020-site-deploy-and-csp.md) | Site files uploaded by a deploy script; the CSP allows API Gateway in the region | Accepted |
+| [0021](adr/0021-ci-role-permissions.md) | CI roles: plan reads configuration but not data; deploy is limited to Hookbox's services and bounded IAM | Accepted |
 
 ## Open questions
 

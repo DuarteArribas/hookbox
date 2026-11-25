@@ -96,9 +96,9 @@ The Terraform code is in `infra/` ([ADR-0011](docs/adr/0011-terraform-layout-and
 
 Read every plan before applying it, starting with the number of resources to destroy. Saving the plan with `-out` and applying that file applies exactly what was reviewed. Plan files contain every value, so delete them after use; they are git-ignored.
 
-**Bootstrap** holds what must exist before anything else: the state bucket and the budget. It's applied rarely, by hand, and its state is a local file, `infra/bootstrap/terraform.tfstate`, which is git-ignored. Keep a private copy of it after each apply.
+**Bootstrap** holds what must exist before anything else: the state bucket, the budget, and CI's identity in AWS (the GitHub OIDC provider, the plan and deploy roles, and the permissions boundary every function role carries, [ADR-0021](docs/adr/0021-ci-role-permissions.md)). Apply it before any environment. It's applied rarely, by hand, and its state is a local file, `infra/bootstrap/terraform.tfstate`, which is git-ignored. Keep a private copy of it after each apply.
 
-Copy `infra/bootstrap/terraform.tfvars.example` to `terraform.tfvars` in the same folder and set `alert_email`. Then:
+Copy `infra/bootstrap/terraform.tfvars.example` to `terraform.tfvars` in the same folder and set `alert_email` and `github_repository`. Then:
 
 ```sh
 terraform -chdir=infra/bootstrap init
@@ -147,7 +147,7 @@ Values that must stay out of the repository go in git-ignored files, each with a
 
 | File | Holds |
 | --- | --- |
-| `infra/bootstrap/terraform.tfvars` | `alert_email`: where budget alerts go. Copy [`terraform.tfvars.example`](infra/bootstrap/terraform.tfvars.example) |
+| `infra/bootstrap/terraform.tfvars` | `alert_email`: where budget alerts go. `github_repository` (`owner/name`): the only repository whose workflows may use the CI roles. Copy [`terraform.tfvars.example`](infra/bootstrap/terraform.tfvars.example) |
 | `infra/envs/dev/terraform.tfvars` | `alert_email`: subscribed to the alarm topic (spend fuse and, later, alarms). Copy [`terraform.tfvars.example`](infra/envs/dev/terraform.tfvars.example) and confirm the subscription email AWS sends |
 | `web/.env.local` | `VITE_API_URL`: the page API the frontend calls during local development. Copy [`.env.example`](web/.env.example). Not a secret, but it differs per environment. The deploy script sets it from Terraform instead |
 

@@ -1,6 +1,6 @@
 # 05: Threat model
 
-> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (TM-23, TM-3, TM-7, TM-15, TM-24) · **Last updated:** 2026-11-24
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (TM-23, TM-3, TM-7, TM-15, TM-24, TM-19, TM-20) · **Last updated:** 2026-11-25
 > Builds on [03-architecture.md](03-architecture.md) and [04-detailed-design.md](04-detailed-design.md). Covers v0.1. Later versions get their own review.
 
 ## Conventions
@@ -81,8 +81,8 @@
 | ID | Threat | STRIDE | What stops it | Status |
 | --- | --- | --- | --- | --- |
 | TM-18 | AWS account takeover: data, deletion, or resources started for the attacker's benefit (for example, crypto-mining) | S, E | Milestone M0: MFA on the root user and no access keys for it, day-to-day access through a separate identity with MFA, no long-lived access keys anywhere, and budget alarms | `agreed` |
-| TM-19 | The CI pipeline abused to reach AWS | E | OIDC with no stored keys. Pull requests get a read-only plan role, and forks get no AWS access ([ADR-0012](adr/0012-ci-cd-github-actions-oidc.md)) | `designed` |
-| TM-20 | A malicious or compromised dependency (supply chain) | T, E | Lock files committed, few dependencies, automated dependency alerts in the repository | `agreed` |
+| TM-19 | The CI pipeline abused to reach AWS | E | OIDC with no stored keys, trusted only for this repository's pull requests (plan role) and `main` (deploy role), with exact matches, never wildcards. Forks get no AWS access. The plan role reads configuration but not data. The deploy role is limited to Hookbox's services and can create only roles bounded by `hookbox-app-boundary`, so it can't escalate ([ADR-0012](adr/0012-ci-cd-github-actions-oidc.md), [ADR-0021](adr/0021-ci-role-permissions.md)) | `designed` |
+| TM-20 | A malicious or compromised dependency (supply chain) | T, E | Lock files committed, few dependencies, automated dependency alerts in the repository. Dependency updates wait 14 days before they are proposed. In CI, a dependency runs with the CI role's permissions, which are limited for that reason ([ADR-0021](adr/0021-ci-role-permissions.md)) | `agreed` |
 | TM-21 | Terraform state read by someone it wasn't meant for | I | Private S3 bucket with versioning and encryption, all public access blocked ([ADR-0011](adr/0011-terraform-layout-and-state.md)). No secrets in Terraform code. v0.1 has no third-party secrets to store | `designed` |
 
 ### Repudiation

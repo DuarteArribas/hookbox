@@ -25,8 +25,8 @@ resource "aws_iam_openid_connect_provider" "github" {
 # trigger. Never a wildcard: GitHub's provider is shared by every repository.
 data "aws_iam_policy_document" "github_trust" {
   for_each = {
-    plan   = "repo:${var.github_repository}:pull_request"
-    deploy = "repo:${var.github_repository}:ref:refs/heads/main"
+    plan   = "${var.github_subject_prefix}:pull_request"
+    deploy = "${var.github_subject_prefix}:ref:refs/heads/main"
   }
 
   statement {

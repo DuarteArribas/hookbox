@@ -48,6 +48,8 @@ Explain *why* in the commit body when the summary alone doesn't make it clear.
 6. **Docs:** update every document the change affects, in the same pull request. ADRs are never edited after they are merged: a changed decision gets a new ADR. Add user-visible changes to `CHANGELOG.md` under `[Unreleased]`.
 7. **Review**, then **squash merge**, so `main` gets one commit per pull request. Delete the branch afterwards.
 
+GitHub enforces the essentials with a ruleset on `main` ([ADR-0023](docs/adr/0023-public-repository.md)): changes only through pull requests, squash merges only, the `checks` and `terraform plan (dev)` jobs must pass, and no force-pushes. Secret scanning and push protection refuse pushes that contain known secret formats.
+
 ## Security
 
 Never commit secrets or real captured data. Report a vulnerability privately to the maintainer instead of opening a public issue.

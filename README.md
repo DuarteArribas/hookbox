@@ -244,9 +244,9 @@ node web/scripts/measure-freshness.mjs "$(terraform -chdir=infra/envs/dev output
 
 ### In CI
 
-Every pull request runs [`.github/workflows/pull-request.yml`](.github/workflows/pull-request.yml) ([ADR-0012](docs/adr/0012-ci-cd-github-actions-oidc.md)):
+Every pull request runs [`.github/workflows/pull-request.yml`](.github/workflows/pull-request.yml) ([ADR-0012](docs/adr/0012-ci-cd-github-actions-oidc.md)). A ruleset on `main` requires both of its jobs to pass before a merge ([ADR-0023](docs/adr/0023-public-repository.md)):
 
-- **checks**, with no AWS access: a gitleaks scan of the pull request's commits, every pre-commit hook on all files, `terraform validate`, the Python tests, and the frontend tests and build.
+- **checks**, with no AWS access: a gitleaks scan of the whole history, every pre-commit hook on all files, `terraform validate`, the Python tests, and the frontend tests and build.
 - **plan**: `terraform plan` for dev with the read-only plan role ([ADR-0021](docs/adr/0021-ci-role-permissions.md)), shown on the run's summary page. Pull requests from forks don't get this job.
 
 Every merge to `main` runs [`.github/workflows/main.yml`](.github/workflows/main.yml), which deploys dev, one deploy at a time:

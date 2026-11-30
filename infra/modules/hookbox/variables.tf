@@ -35,3 +35,9 @@ variable "fuse_write_units_per_day" {
   type        = number
   default     = 3200000
 }
+
+variable "alarms_enabled" {
+  description = "Whether to create the alarms in alarms.tf (ADR-0013: alerting for prod only)."
+  type        = bool
+  default     = false
+}

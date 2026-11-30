@@ -36,22 +36,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the whole history: gitleaks scans the pull request's commits
+          fetch-depth: 0 # the whole history, for gitleaks
           persist-credentials: false # no Git token left on disk for later steps
 
       # The secret scan. The gitleaks pre-commit hook scans staged changes only,
-      # which are empty here, so CI scans every commit in the pull request. A
+      # which are empty here, so CI scans every commit in the repository's
+      # history: it's public (ADR-0023), and a full scan takes seconds. A
       # downloaded binary, checked against the release's published checksum.
-      - name: gitleaks (pull request commits)
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+      - name: gitleaks (whole history)
         run: |
           curl -sSfL -o gitleaks.tar.gz \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check
           tar -xzf gitleaks.tar.gz gitleaks && rm gitleaks.tar.gz
-          ./gitleaks git --redact --verbose --log-opts="${BASE}..${HEAD}" .
+          ./gitleaks git --redact --verbose .
           rm gitleaks
 
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
@@ -81,7 +79,7 @@ jobs:
       - name: pre-commit hooks
         run: uvx "pre-commit==${PRE_COMMIT_VERSION}" run --all-files --show-diff-on-failure
         env:
-          SKIP: gitleaks # scanned above, over the pull request's commits
+          SKIP: gitleaks # scanned above, over the whole history
 
       - name: terraform validate
         run: |

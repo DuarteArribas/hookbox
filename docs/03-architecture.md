@@ -1,6 +1,6 @@
 # 03: Architecture
 
-> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn, re-list on reconnect), Phase 5 (spend fuse), Phase 7 (ADR-0020 to ADR-0022, deploy flow) · **Last updated:** 2026-11-30
+> **Phase:** 3, Architecture design · **Status:** Approved (2026-11-12), revised during Phase 4 (accounts withdrawn, re-list on reconnect), Phase 5 (spend fuse), Phase 7 (ADR-0020 to ADR-0023, deploy flow) · **Last updated:** 2026-11-30
 > Builds on [02-requirements.md](02-requirements.md). Each significant decision is recorded as an ADR in [adr/](adr/).
 
 ## Conventions
@@ -260,6 +260,7 @@ Before the first run, the maintainer applies `infra/bootstrap` once from their m
 | [0020](adr/0020-site-deploy-and-csp.md) | Site files uploaded by a deploy script; the CSP allows API Gateway in the region | Accepted |
 | [0021](adr/0021-ci-role-permissions.md) | CI roles: plan reads configuration but not data; deploy is limited to Hookbox's services and bounded IAM | Accepted |
 | [0022](adr/0022-deploys-stop-on-destroy.md) | Automatic deploys stop when the plan would destroy anything | Accepted |
+| [0023](adr/0023-public-repository.md) | The repository is public: a ruleset protects `main`, GitHub scans for secrets | Accepted |
 
 ## Open questions
 

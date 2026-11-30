@@ -1,6 +1,6 @@
 # Backlog
 
-> **Phase:** 6, Planning · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-24
+> **Phase:** 6, Planning · **Status:** Approved (2026-11-18) · **Last updated:** 2026-11-30
 > The plan for v0.1, from the [requirements](02-requirements.md), [design](04-detailed-design.md), [threat model](05-threat-model.md) and [ADRs](adr/). Each milestone's items become GitHub Issues when that milestone starts.
 
 ## Conventions
@@ -104,9 +104,9 @@ The capture URL is the first public endpoint, so the **cost guardrails ship with
 | Item | Done when | Refs |
 | --- | --- | --- |
 | M7-1 | OIDC trust and the plan and deploy roles, in `bootstrap` | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md), [TM-19](05-threat-model.md#the-aws-account-and-the-pipeline) |
-| M7-2 | Pull request workflow: the pre-commit hooks (formatters, linters, secret scan), tests, Terraform validate and plan. Forks get no AWS access. GitHub's own secret scanning isn't available for this private repository, so this is the server-side secret check | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md) |
+| M7-2 | Pull request workflow: the pre-commit hooks (formatters, linters, secret scan), tests, Terraform validate and plan. Forks get no AWS access. gitleaks scans the whole history; GitHub's secret scanning also runs, since the repository is public (ADR-0023) | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md) |
 | M7-3 | `main` workflow: build, apply to dev, smoke test | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md), [NFR-13](02-requirements.md#non-functional-requirements) |
-| M7-4 | `main` accepts changes only through pull requests with passing checks, where the repository plan allows it | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md) |
+| M7-4 | `main` accepts changes only through pull requests with passing checks: a ruleset on the public repository | [ADR-0012](adr/0012-ci-cd-github-actions-oidc.md), [ADR-0023](adr/0023-public-repository.md) |
 
 ## M8: Module and prod
 

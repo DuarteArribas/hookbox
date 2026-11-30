@@ -1,6 +1,6 @@
 # 05: Threat model
 
-> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (TM-23, TM-3, TM-7, TM-15, TM-24, TM-19, TM-20) · **Last updated:** 2026-11-25
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (TM-23, TM-3, TM-7, TM-15, TM-24, TM-19, TM-20, TM-25) · **Last updated:** 2026-11-30
 > Builds on [03-architecture.md](03-architecture.md) and [04-detailed-design.md](04-detailed-design.md). Covers v0.1. Later versions get their own review.
 
 ## Conventions
@@ -84,6 +84,7 @@
 | TM-19 | The CI pipeline abused to reach AWS | E | OIDC with no stored keys, trusted only for this repository's pull requests (plan role) and `main` (deploy role), with exact matches on the repository's immutable IDs, never names or wildcards, so a renamed or re-created repository doesn't match. Forks get no AWS access. The plan role reads configuration but not data. The deploy role is limited to Hookbox's services and can create only roles bounded by `hookbox-app-boundary`, so it can't escalate ([ADR-0012](adr/0012-ci-cd-github-actions-oidc.md), [ADR-0021](adr/0021-ci-role-permissions.md)) | `designed` |
 | TM-20 | A malicious or compromised dependency (supply chain) | T, E | Lock files committed, few dependencies, automated dependency alerts in the repository. Dependency updates wait 14 days before they are proposed. In CI, a dependency runs with the CI role's permissions, which are limited for that reason ([ADR-0021](adr/0021-ci-role-permissions.md)) | `agreed` |
 | TM-21 | Terraform state read by someone it wasn't meant for | I | Private S3 bucket with versioning and encryption, all public access blocked ([ADR-0011](adr/0011-terraform-layout-and-state.md)). No secrets in Terraform code. v0.1 has no third-party secrets to store | `designed` |
+| TM-25 | The public repository used against Hookbox: secrets committed and exposed, details in public CI logs, or a stranger's pull request running code in CI. *Found in Phase 7* | I, E | The history was searched before publishing (ADR-0023). GitHub secret scanning and push protection, gitleaks over the whole history on every pull request, and the local hooks. CI logs show only non-secret identifiers (account ID, addresses, bucket names). Fork pull requests get no AWS access and no secrets, and a first-time contributor's runs wait for approval. A ruleset lets changes reach `main` only through pull requests with passing checks ([ADR-0023](adr/0023-public-repository.md)) | `agreed` |
 
 ### Repudiation
 

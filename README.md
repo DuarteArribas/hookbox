@@ -189,7 +189,8 @@ web/
   package.json            npm scripts and dependencies (locked in package-lock.json)
 infra/
   bootstrap/              prerequisites for remote state and CI (local state)
-  envs/dev/               the dev environment
+  modules/hookbox/        every resource of one environment, defined once (ADR-0011)
+  envs/dev/               the dev environment: the module with dev's inputs, plus its state settings
 scripts/hooks/            Git hook scripts used by pre-commit
 scripts/deploy-site.sh    builds the frontend and uploads it (upload-site.sh) from a maintainer's machine
 scripts/smoke-test.sh     checks a deployed environment end to end
@@ -198,7 +199,7 @@ ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings
 ```
 
-`infra/modules/` is added in M8, when the dev resources are extracted into a module shared with prod.
+`infra/envs/prod/` is added in M8-2, using the same module.
 
 ## Tests
 

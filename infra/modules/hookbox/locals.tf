@@ -1,6 +1,6 @@
 locals {
-  # Every resource name starts with this (ADR-0011): hookbox-dev-...
-  name_prefix = "hookbox-dev"
+  # Every resource name starts with this (ADR-0011): hookbox-dev-..., hookbox-prod-...
+  name_prefix = "hookbox-${var.environment}"
 
   # Global capture ceiling (limits table): all bins together.
   capture_ceiling = { rate = 10, burst = 50 }

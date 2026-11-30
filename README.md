@@ -177,7 +177,7 @@ docs/
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests
-.github/workflows/       CI: pull-request.yml (checks and plan)
+.github/workflows/       CI: pull-request.yml (checks and plan), main.yml (deploy dev)
 app/
   src/hookbox/            the Lambda functions' code (capture.py, shared modules)
   tests/                  pytest tests, against an in-memory fake DynamoDB (moto)
@@ -191,7 +191,8 @@ infra/
   bootstrap/              prerequisites for remote state and CI (local state)
   envs/dev/               the dev environment
 scripts/hooks/            Git hook scripts used by pre-commit
-scripts/deploy-site.sh    builds the frontend and uploads it to the site bucket
+scripts/deploy-site.sh    builds the frontend and uploads it (upload-site.sh) from a maintainer's machine
+scripts/smoke-test.sh     checks a deployed environment end to end
 .pre-commit-config.yaml   checks run before each commit and push
 ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings
@@ -247,6 +248,19 @@ Every pull request runs [`.github/workflows/pull-request.yml`](.github/workflows
 
 - **checks**, with no AWS access: a gitleaks scan of the pull request's commits, every pre-commit hook on all files, `terraform validate`, the Python tests, and the frontend tests and build.
 - **plan**: `terraform plan` for dev with the read-only plan role ([ADR-0021](docs/adr/0021-ci-role-permissions.md)), shown on the run's summary page. Pull requests from forks don't get this job.
+
+Every merge to `main` runs [`.github/workflows/main.yml`](.github/workflows/main.yml), which deploys dev, one deploy at a time:
+
+1. **apply**, with the deploy role: a fresh `terraform plan`. If it would destroy or replace anything, the run stops and lists those resources; apply them by hand if intended ([ADR-0022](docs/adr/0022-deploys-stop-on-destroy.md)). Otherwise it applies.
+2. **build site**, with no AWS access.
+3. **deploy site**, with the deploy role: `scripts/upload-site.sh`.
+4. **smoke test**: `scripts/smoke-test.sh` creates a bin, captures a request, reads it back, checks the site's security headers, and deletes the bin. Run it by hand with:
+
+```sh
+scripts/smoke-test.sh "$(terraform -chdir=infra/envs/dev output -raw api_url)" "$(terraform -chdir=infra/envs/dev output -raw site_url)"
+```
+
+To redeploy without a new commit (for example, to reset the spend fuse), run the workflow from the Actions tab, or with `gh workflow run main.yml`.
 
 ## Roadmap
 

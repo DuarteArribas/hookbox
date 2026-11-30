@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 ### Added
 
 - Project documentation: vision, requirements, architecture with ADRs 0001–0017, detailed design, HTTP API contract (OpenAPI), threat model, cost estimate, risk register and backlog.
@@ -51,3 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Alarms in prod (ADR-0024): HTTP API server errors, a surge of client errors, WebSocket failures to run `push`, errors in the spend fuse itself, capture latency above 3 s at p95, and table write throttling. Each emails the operator through the alarm topic within minutes, and again when it clears. With the fuse's alarms, the account uses exactly CloudWatch's 10 free alarm metrics.
 - A CloudWatch dashboard per environment: both APIs' requests, errors and latency, each function's errors, duration, invocations and throttles, live connections, the table's capacity and throttling, and every alarm's state. A `dashboard_url` output opens it. Every log group keeps 14 days of logs.
 - A runbook (`docs/runbook.md`): where to look, what each alarm means and what to do, resetting the spend fuse, rolling back, and the common failures of deploys, CI and alarm emails.
+- ADR-0025: infrastructure security scanning on pull requests (ADR-0012) is deferred, with what covers that risk meanwhile and when to add a scanner.
+
+[Unreleased]: https://github.com/DuarteArribas/hookbox/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/DuarteArribas/hookbox/releases/tag/v0.1.0

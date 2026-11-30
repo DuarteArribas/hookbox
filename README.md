@@ -175,6 +175,7 @@ docs/
   07-risk-register.md     project risks
   backlog.md              milestones M0–M9
   aws-account.md          AWS account setup and checks
+  runbook.md              alarms, resetting the fuse, rolling back, common failures
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests
@@ -272,7 +273,7 @@ Each environment has a CloudWatch dashboard: requests, errors and latency for bo
 terraform -chdir=infra/envs/prod output -raw dashboard_url
 ```
 
-Prod's alarms ([ADR-0024](docs/adr/0024-lean-alarms.md)) email the address in `alert_email` once its subscription is confirmed. Every log group keeps 14 days of logs.
+Prod's alarms ([ADR-0024](docs/adr/0024-lean-alarms.md)) email the address in `alert_email` once its subscription is confirmed. Every log group keeps 14 days of logs. The [runbook](docs/runbook.md) says what to do when an alarm fires or a deploy fails, including resetting the spend fuse and rolling back.
 
 ## Roadmap
 

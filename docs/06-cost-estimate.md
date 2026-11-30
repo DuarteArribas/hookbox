@@ -26,7 +26,7 @@
 | DynamoDB on-demand | Strongly consistent reads: 1 read unit per 4 KB | $0.125 per million read units | `example` ([pricing](https://aws.amazon.com/dynamodb/pricing/on-demand/)) |
 | DynamoDB | Storage, after the free 25 GB | $0.25 per GB-month | `example` ([pricing](https://aws.amazon.com/dynamodb/pricing/on-demand/)) |
 | CloudWatch | Log ingestion, after 5 GB free per month | $0.50 per GB | `example` ([pricing](https://aws.amazon.com/cloudwatch/pricing/)) |
-| CloudWatch | Alarms, after 10 free | $0.10 per metric per month | `example` ([pricing](https://aws.amazon.com/cloudwatch/pricing/)) |
+| CloudWatch | Alarms, after 10 free alarm metrics per account. An alarm using metric math is charged for each metric in it. Hookbox uses exactly 10: the fuse's two in each environment, and six in prod ([ADR-0024](adr/0024-lean-alarms.md)) | $0.10 per metric per month | `verified` ([pricing](https://aws.amazon.com/cloudwatch/pricing/)) |
 | CloudFront | Free every month: data out to visitors, and HTTP/HTTPS requests. The site is about 80 KB per first visit with gzip (build output, M5-7), so 1 TB is over 10 million first visits | 1 TB and 10 million requests | `verified` ([pricing](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/)) |
 | S3, SNS email | The site's files (under 1 MB) and their uploads; notifications | Within free allowances at this traffic | `unverified` |
 

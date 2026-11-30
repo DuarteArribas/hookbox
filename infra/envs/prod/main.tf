@@ -4,6 +4,7 @@
 module "hookbox" {
   source = "../../modules/hookbox"
 
-  environment = "prod"
-  alert_email = var.alert_email
+  environment    = "prod"
+  alert_email    = var.alert_email
+  alarms_enabled = true # ADR-0013: errors, latency and throttling alert in prod
 }

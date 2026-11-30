@@ -4,7 +4,7 @@
 data "archive_file" "app" {
   type        = "zip"
   source_dir  = "${path.module}/../../../app/src"
-  output_path = "${path.module}/.build/app.zip"
+  output_path = "${path.root}/.build/app.zip" # in the environment's folder
   excludes    = ["**/__pycache__/**"]
 }
 

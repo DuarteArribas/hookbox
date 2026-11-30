@@ -27,3 +27,8 @@ output "site_url" {
   description = "The site's address."
   value       = "https://${aws_cloudfront_distribution.site.domain_name}"
 }
+
+output "dashboard_url" {
+  description = "The environment's CloudWatch dashboard, in the AWS console."
+  value       = "https://${local.region}.console.aws.amazon.com/cloudwatch/home?region=${local.region}#dashboards/dashboard/${aws_cloudwatch_dashboard.main.dashboard_name}"
+}

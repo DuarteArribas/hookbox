@@ -29,3 +29,8 @@ output "site_url" {
   description = "The site's address."
   value       = module.hookbox.site_url
 }
+
+output "dashboard_url" {
+  description = "The environment's CloudWatch dashboard, in the AWS console."
+  value       = module.hookbox.dashboard_url
+}

@@ -264,6 +264,16 @@ scripts/smoke-test.sh "$(terraform -chdir=infra/envs/dev output -raw api_url)" "
 
 To redeploy without a new commit (for example, to reset the spend fuse), run the workflow from the Actions tab, or with `gh workflow run main.yml`.
 
+### Monitoring
+
+Each environment has a CloudWatch dashboard: requests, errors and latency for both APIs, each function's errors, duration and throttles, the table's capacity and throttling, and every alarm's state. Open it with:
+
+```sh
+terraform -chdir=infra/envs/prod output -raw dashboard_url
+```
+
+Prod's alarms ([ADR-0024](docs/adr/0024-lean-alarms.md)) email the address in `alert_email` once its subscription is confirmed. Every log group keeps 14 days of logs.
+
 ## Roadmap
 
 | Milestone | Scope |

@@ -4,7 +4,7 @@ A webhook inbox. Open the page, get a private capture URL, point a webhook sende
 
 Hookbox **records** requests so you can understand a webhook before writing the code that handles it. It never acts on them or forwards them.
 
-> **Status:** in development (milestone M7, CI/CD). A dev environment runs on AWS; there is no release yet. See the [roadmap](#roadmap).
+> **Status:** v0.1.0 released. Dev and prod run on AWS, deployed by the pipeline on every merge. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
 
 ## Features (v0.1)
 
@@ -286,11 +286,11 @@ Prod's alarms ([ADR-0024](docs/adr/0024-lean-alarms.md)) email the address in `a
 | M4 | Page API |
 | M5 | Frontend |
 | M6 | Live push |
-| **M7** | CI/CD |
+| M7 | CI/CD |
 | M8 | Terraform module and prod environment |
-| M9 | Observability, then the **v0.1** release |
+| M9 | Observability, then the **v0.1** release ✅ |
 
-Details in [docs/backlog.md](docs/backlog.md). After v0.1: signature verification and custom responses (v0.2).
+All nine milestones are done. Details in [docs/backlog.md](docs/backlog.md). Next: signature verification and custom responses (v0.2).
 
 ## Contributing
 

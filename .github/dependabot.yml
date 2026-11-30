@@ -21,6 +21,7 @@ updates:
     directories:
       - /infra/bootstrap
       - /infra/envs/dev
+      - /infra/envs/prod
     schedule:
       interval: weekly
     commit-message:

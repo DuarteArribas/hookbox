@@ -149,6 +149,7 @@ Values that must stay out of the repository go in git-ignored files, each with a
 | --- | --- |
 | `infra/bootstrap/terraform.tfvars` | `alert_email`: where budget alerts go. `github_subject_prefix`: how GitHub's identity tokens name this repository, the only one whose workflows may use the CI roles. Get it with `gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix`. Copy [`terraform.tfvars.example`](infra/bootstrap/terraform.tfvars.example) |
 | `infra/envs/dev/terraform.tfvars` | `alert_email`: subscribed to the alarm topic (spend fuse and, later, alarms). Copy [`terraform.tfvars.example`](infra/envs/dev/terraform.tfvars.example) and confirm the subscription email AWS sends |
+| `infra/envs/prod/terraform.tfvars` | The same, for prod, for local plans only: prod is applied by the pipeline. Confirm prod's subscription email too |
 | `web/.env.local` | `VITE_API_URL`: the page API the frontend calls during local development. Copy [`.env.example`](web/.env.example). Not a secret, but it differs per environment. The deploy script sets it from Terraform instead |
 
 CI reads these from the repository's settings (**Settings → Secrets and variables → Actions**):
@@ -177,7 +178,7 @@ docs/
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests
-.github/workflows/       CI: pull-request.yml (checks and plan), main.yml (deploy dev)
+.github/workflows/       CI: pull-request.yml (checks and plans), main.yml (deploy dev, then prod), deploy.yml (one environment)
 app/
   src/hookbox/            the Lambda functions' code (capture.py, shared modules)
   tests/                  pytest tests, against an in-memory fake DynamoDB (moto)
@@ -191,6 +192,7 @@ infra/
   bootstrap/              prerequisites for remote state and CI (local state)
   modules/hookbox/        every resource of one environment, defined once (ADR-0011)
   envs/dev/               the dev environment: the module with dev's inputs, plus its state settings
+  envs/prod/              the prod environment: the same module, changed only through the pipeline
 scripts/hooks/            Git hook scripts used by pre-commit
 scripts/deploy-site.sh    builds the frontend and uploads it (upload-site.sh) from a maintainer's machine
 scripts/smoke-test.sh     checks a deployed environment end to end
@@ -199,7 +201,6 @@ ruff.toml                 Python linter and formatter settings
 .tflint.hcl               Terraform linter settings
 ```
 
-`infra/envs/prod/` is added in M8-2, using the same module.
 
 ## Tests
 
@@ -248,9 +249,9 @@ node web/scripts/measure-freshness.mjs "$(terraform -chdir=infra/envs/dev output
 Every pull request runs [`.github/workflows/pull-request.yml`](.github/workflows/pull-request.yml) ([ADR-0012](docs/adr/0012-ci-cd-github-actions-oidc.md)). A ruleset on `main` requires both of its jobs to pass before a merge ([ADR-0023](docs/adr/0023-public-repository.md)):
 
 - **checks**, with no AWS access: a gitleaks scan of the whole history, every pre-commit hook on all files, `terraform validate`, the Python tests, and the frontend tests and build.
-- **plan**: `terraform plan` for dev with the read-only plan role ([ADR-0021](docs/adr/0021-ci-role-permissions.md)), shown on the run's summary page. Pull requests from forks don't get this job.
+- **plan**: `terraform plan` for dev and for prod, as two checks, with the read-only plan role ([ADR-0021](docs/adr/0021-ci-role-permissions.md)), shown on the run's summary page. Pull requests from forks don't get this job.
 
-Every merge to `main` runs [`.github/workflows/main.yml`](.github/workflows/main.yml), which deploys dev, one deploy at a time:
+Every merge to `main` runs [`.github/workflows/main.yml`](.github/workflows/main.yml), which deploys **dev, then prod** with [`deploy.yml`](.github/workflows/deploy.yml), one deploy at a time. Prod starts only if dev's smoke test passed. For each environment:
 
 1. **apply**, with the deploy role: a fresh `terraform plan`. If it would destroy or replace anything, the run stops and lists those resources; apply them by hand if intended ([ADR-0022](docs/adr/0022-deploys-stop-on-destroy.md)). Otherwise it applies.
 2. **build site**, with no AWS access.

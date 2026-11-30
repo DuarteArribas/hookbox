@@ -1,7 +1,8 @@
-# Pull request checks (ADR-0012, M7-2). Two jobs:
+# Pull request checks (ADR-0012). Two jobs:
 # - checks: everything that needs no AWS access. It runs third-party code
 #   (npm and Python packages, hooks), so it never gets an AWS role.
-# - plan: terraform plan for dev with the read-only plan role (ADR-0021).
+# - plan: terraform plan for each environment with the read-only plan role
+#   (ADR-0021), as separate checks: "terraform plan (dev)" and "(prod)".
 #
 # Third-party actions are pinned to a commit, not a tag a maintainer can move.
 # Dependabot updates the pins (.github/dependabot.yml).
@@ -83,7 +84,7 @@ jobs:
 
       - name: terraform validate
         run: |
-          for root in infra/bootstrap infra/envs/dev; do
+          for root in infra/bootstrap infra/envs/dev infra/envs/prod; do
             terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
             terraform -chdir="$root" validate
           done
@@ -97,9 +98,14 @@ jobs:
           npm --prefix web run build
 
   plan:
-    name: terraform plan (dev)
+    name: terraform plan (${{ matrix.environment }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # The same job once per environment. One failing doesn't cancel the other.
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [dev, prod]
     # Forks get no AWS access: GitHub gives them no identity token anyway.
     if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:
@@ -108,6 +114,7 @@ jobs:
     env:
       # From the repository's secrets (Dependabot's secrets on its pull requests).
       TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_DIR: infra/envs/${{ matrix.environment }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,19 +131,21 @@ jobs:
           aws-region: us-east-1
 
       - name: terraform init
-        run: terraform -chdir=infra/envs/dev init -input=false -lockfile=readonly
+        run: terraform -chdir="$TF_DIR" init -input=false -lockfile=readonly
 
       - name: terraform plan
         run: |
           set -o pipefail
-          terraform -chdir=infra/envs/dev plan -input=false -no-color -lock-timeout=2m | tee plan.txt
+          terraform -chdir="$TF_DIR" plan -input=false -no-color -lock-timeout=2m | tee plan.txt
 
       # The plan on the run's summary page, next to the code changes.
       - name: plan summary
         if: always()
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
         run: |
           {
-            echo "### terraform plan: dev"
+            echo "### terraform plan: ${ENVIRONMENT}"
             grep -E '^(Plan:|No changes\.)' plan.txt || echo "The plan didn't finish: see the job log."
             echo
             echo "<details><summary>Full plan</summary>"

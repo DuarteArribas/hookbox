@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A security policy (`SECURITY.md`): report vulnerabilities privately through GitHub, and test against your own deployment. Issue forms for bugs and feature requests, and a pull request checklist.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

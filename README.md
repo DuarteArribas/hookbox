@@ -179,6 +179,8 @@ docs/
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests
+.github/ISSUE_TEMPLATE/   issue forms (bug, feature); security reports go to SECURITY.md
+.github/pull_request_template.md   the pull request checklist
 .github/workflows/       CI: pull-request.yml (checks and plans), main.yml (deploy dev, then prod), deploy.yml (one environment)
 app/
   src/hookbox/            the Lambda functions' code (capture.py, shared modules)
@@ -295,6 +297,10 @@ All nine milestones are done. Details in [docs/backlog.md](docs/backlog.md). Nex
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
 
 ## License
 

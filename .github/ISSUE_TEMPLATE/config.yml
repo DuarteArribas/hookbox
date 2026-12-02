@@ -1,0 +1,6 @@
+# Issues use the forms in this folder. Security reports go privately instead.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/DuarteArribas/hookbox/security/advisories/new
+    about: Report it privately, as SECURITY.md describes. Please don't open a public issue.

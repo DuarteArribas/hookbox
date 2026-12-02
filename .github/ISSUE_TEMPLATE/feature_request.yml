@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest something Hookbox could do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Planned work is in the [backlog](../blob/main/docs/backlog.md), and the next version's scope in the [vision](../blob/main/docs/01-vision.md). Check them first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you're trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you imagine it working. Alternatives you considered are welcome too.

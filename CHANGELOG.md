@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A decommissioning guide (`docs/decommissioning.md`): stopping deploys, destroying prod and dev, removing GitHub's AWS settings, emptying the state bucket and destroying bootstrap, then checking the bill.
 - The measured cost in `docs/06-cost-estimate.md`: $0.01 of usage in November 2026, the month everything was built, and $0.00 so far in December.
 - The v0.1.0 retrospective (`docs/retrospective.md`): what went well, what didn't, what we'd change, and the accepted limits with what would change them. A "Lessons learned" summary in the README.
+- The README opens with a link to try Hookbox live, a screenshot, status badges, a Highlights section with the measured numbers, and an architecture diagram.
 
 ## [0.1.0] - 2026-11-30
 

@@ -1,10 +1,29 @@
 # Hookbox
 
+[![deploy](https://github.com/DuarteArribas/hookbox/actions/workflows/main.yml/badge.svg)](https://github.com/DuarteArribas/hookbox/actions/workflows/main.yml)
+[![release](https://img.shields.io/github/v/release/DuarteArribas/hookbox)](https://github.com/DuarteArribas/hookbox/releases)
+[![license: MIT](https://img.shields.io/github/license/DuarteArribas/hookbox)](LICENSE)
+
 A webhook inbox. Open the page, get a private capture URL, point a webhook sender at it, and watch every request it sends arrive in your browser within about a second, in full.
 
 Hookbox **records** requests so you can understand a webhook before writing the code that handles it. It never acts on them or forwards them.
 
+**[Try it live →](https://drdoyoq0fuaqj.cloudfront.net)** No sign-up: you get a capture URL straight away. Then, from a terminal: `curl -X POST -d 'hello=world' <your capture URL>`.
+
+![Hookbox: the inbox with a Stripe webhook open in the inspector, its JSON body formatted and its headers listed](docs/images/hookbox-inspector.png)
+
 > **Status:** v0.1.0 released. Dev and prod run on AWS, deployed by the pipeline on every merge. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
+
+## Highlights
+
+- **Live in under a second:** a captured webhook reaches the open page in 859 ms at p95, over WebSockets ([measured](docs/02-requirements.md#non-functional-requirements)).
+- **About $0 a month:** fully serverless and pay-per-use. The month it was built cost **$0.01** in usage ([measured](docs/06-cost-estimate.md#measured)).
+- **Safe to run in public:** per-bin and global rate limits, and a spend fuse that shuts every route automatically when usage spikes ([ADR-0017](docs/adr/0017-spend-fuse.md)).
+- **No stored cloud keys:** GitHub Actions signs in to AWS with OIDC, through roles that can't escalate, guarded by a permissions boundary ([ADR-0021](docs/adr/0021-ci-role-permissions.md)).
+- **Continuous deployment with guard rails:** every merge deploys dev, smoke-tests it, then prod; a deploy stops before destroying anything ([ADR-0022](docs/adr/0022-deploys-stop-on-destroy.md)).
+- **Infrastructure as code, end to end:** one Terraform module builds each environment; an environment was torn down and rebuilt by the pipeline alone ([decommissioning](docs/decommissioning.md)).
+- **Security by design:** captured content always rendered as text, a strict Content-Security-Policy, single-use tickets for live connections, and a [threat model](docs/05-threat-model.md).
+- **Decisions on record:** 25 [architecture decision records](docs/adr/), a [runbook](docs/runbook.md) and a [retrospective](docs/retrospective.md).
 
 ## Features (v0.1)
 
@@ -18,7 +37,22 @@ Hookbox **records** requests so you can understand a webhook before writing the 
 
 The full list is in [docs/02-requirements.md](docs/02-requirements.md).
 
+![The inbox: five captured requests, each titled by its sender, with GitHub's redelivery labelled as a retry](docs/images/hookbox-inbox.png)
+
 ## How it works
+
+```mermaid
+flowchart LR
+  browser["Browser (React)"] -->|HTTPS| cf["CloudFront"] -->|OAC| s3[("S3: the site")]
+  browser -->|page API| http["API Gateway: HTTP API"]
+  sender["Webhook sender"] -->|"POST /h/…"| http
+  http --> api["λ api"] & capture["λ capture"]
+  browser <-->|live updates| ws["API Gateway: WebSocket API"]
+  ws -->|$connect| push["λ push"]
+  capture -->|push| ws
+  api & capture & push --> ddb[("DynamoDB")]
+  alarms["CloudWatch alarms"] --> sns["SNS"] --> fuse["λ fuse"] -.->|"throttles to 0"| http & ws
+```
 
 A serverless application on AWS (us-east-1):
 

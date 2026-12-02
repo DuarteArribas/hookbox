@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in Hookbox doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Don't open an issue: follow [SECURITY.md](../blob/main/SECURITY.md).
+        Don't paste capture URLs, view tokens, or webhook bodies that contain secrets.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the page
+        2. Send `curl -X POST …` to the capture URL
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The browser and its version, or the webhook sender (GitHub, Stripe, curl…).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release, for example v0.1.0, or the commit if you run your own copy.

@@ -40,6 +40,8 @@ Explain *why* in the commit body when the summary alone doesn't make it clear.
 
 ## Pull requests
 
+Opening a pull request fills in a checklist ([.github/pull_request_template.md](.github/pull_request_template.md)). Issues use the forms in [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE/); security problems go privately, as [SECURITY.md](SECURITY.md) describes.
+
 1. **One backlog item per pull request.** Keep pull requests small. Tiny, related, low-risk items (for example, several short docs) may share one pull request if its description says so.
 2. **Title:** a Conventional Commit summary. It becomes the commit on `main`.
 3. **Description:** what changed, why, how it was tested, and `Closes #<issue>`.

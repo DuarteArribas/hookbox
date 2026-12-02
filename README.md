@@ -121,11 +121,7 @@ terraform -chdir=infra/envs/dev apply dev.tfplan
 rm infra/envs/dev/dev.tfplan
 ```
 
-To delete everything in dev:
-
-```sh
-terraform -chdir=infra/envs/dev destroy
-```
+To take everything down (deploys stopped first, environments, GitHub settings, bootstrap, then the bill), follow [docs/decommissioning.md](docs/decommissioning.md).
 
 ### Deploying the site
 
@@ -176,6 +172,7 @@ docs/
   backlog.md              milestones M0–M9
   aws-account.md          AWS account setup and checks
   runbook.md              alarms, resetting the fuse, rolling back, common failures
+  decommissioning.md      taking everything down, in order, and checking the bill
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests

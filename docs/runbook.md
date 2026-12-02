@@ -128,6 +128,8 @@ Merging it redeploys dev, then prod, after the usual checks.
 
 ## Common failures
 
+To take Hookbox down for good, see [decommissioning](decommissioning.md).
+
 ### A deploy stopped: "The plan would destroy resources"
 
 The destroy guard ([ADR-0022](adr/0022-deploys-stop-on-destroy.md)). The run's summary lists what would be destroyed or replaced.

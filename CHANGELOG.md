@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - A security policy (`SECURITY.md`): report vulnerabilities privately through GitHub, and test against your own deployment. Issue forms for bugs and feature requests, and a pull request checklist.
+- A decommissioning guide (`docs/decommissioning.md`): stopping deploys, destroying prod and dev, removing GitHub's AWS settings, emptying the state bucket and destroying bootstrap, then checking the bill.
 
 ## [0.1.0] - 2026-11-30
 

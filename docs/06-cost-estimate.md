@@ -1,6 +1,6 @@
 # 06: Cost estimate
 
-> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (CloudFront) · **Last updated:** 2026-11-24
+> **Phase:** 5, Security and risk · **Status:** Approved (2026-11-18), revised during Phase 7 (CloudFront, alarms, dashboards) and Phase 12 (measured cost) · **Last updated:** 2026-12-02
 > Builds on the [capacity estimate](02-requirements.md#capacity-estimate-back-of-the-envelope), the [limits](02-requirements.md#limits) and the [key design](04-detailed-design.md#key-design). Recompute when a price, a limit or the key design changes.
 
 ## Conventions
@@ -85,6 +85,17 @@ Assumptions from the [capacity estimate](02-requirements.md#capacity-estimate-ba
 This is within [NFR-11](02-requirements.md#non-functional-requirements) (≤ $1/month). The rate-limit counters are about a fifth of the capture cost, and that's the price of having them.
 
 **On the AWS Free plan:** nothing is charged, and $0.40 a month barely touches the $100 sign-up credit. The plan still ends after six months ([AWS docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)). Hookbox runs on the Free plan only, so it ends when the plan ends ([R-3](07-risk-register.md#risks)).
+
+## Measured
+
+Usage cost from Cost Explorer, grouped by service, with credits excluded so it shows what the usage cost, not what was billed:
+
+| Month | Usage cost | What ran |
+| --- | --- | --- |
+| November 2026 | **$0.01** (`measured`) | The whole build: dev from milestone M2, every deploy and test, the spend fuse's test trips, the freshness measurements, and prod from 30 November |
+| December 2026, to the 2nd | **$0.00** (`measured`) | Dev and prod idle, plus a full teardown and rebuild of dev |
+
+Every service rounds to $0.00 on its own. Some services Hookbox doesn't use (for example Secrets Manager and Glue) also appear at $0.00, most likely from console activity in the account. The estimate of about $0 a month holds.
 
 ## Worst cases
 

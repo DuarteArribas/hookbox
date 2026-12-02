@@ -173,6 +173,7 @@ docs/
   aws-account.md          AWS account setup and checks
   runbook.md              alarms, resetting the fuse, rolling back, common failures
   decommissioning.md      taking everything down, in order, and checking the bill
+  retrospective.md        v0.1.0: what went well, what didn't, what we'd change
   adr/                    architecture decision records
   api/openapi.yaml        HTTP API contract
 .github/dependabot.yml    automated dependency update pull requests
@@ -290,6 +291,15 @@ Prod's alarms ([ADR-0024](docs/adr/0024-lean-alarms.md)) email the address in `a
 | M9 | Observability, then the **v0.1** release ✅ |
 
 All nine milestones are done. Details in [docs/backlog.md](docs/backlog.md). Next: signature verification and custom responses (v0.2).
+
+## Lessons learned
+
+From the [v0.1.0 retrospective](docs/retrospective.md):
+
+- **Start with the smallest useful scope.** Several features were designed early and later dropped as not worth their cost.
+- **Read the logs before forming a theory.** A guessed cause for lost pushes was wrong; the logs named the real one in one query.
+- **Ask the system, not the example.** Token formats, required roles and metric meanings differed from documentation examples.
+- **Measure as soon as something works end to end.** The freshness measurement found 1 push in 6 lost before anyone used the feature.
 
 ## Contributing
 

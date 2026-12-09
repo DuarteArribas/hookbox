@@ -52,7 +52,7 @@ repos:
   # Terraform: format and lint. Needs terraform and tflint installed locally
   # (from milestone M2); skipped while no .tf files are staged.
   - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: v1.109.5
+    rev: v1.109.6
     hooks:
       - id: terraform_fmt
       - id: terraform_tflint

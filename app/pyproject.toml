@@ -8,11 +8,11 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-  "boto3[crt]>=1.44.13",  # crt: needed to read `aws login` credentials locally
+  "boto3[crt]>=1.45.5",  # crt: needed to read `aws login` credentials locally
   "jsonschema>=4.23",
-  "moto[dynamodb]>=5.2.6",
+  "moto[dynamodb]>=5.2.7",
   "pytest>=8.4",
-  "pyyaml>=6.0.4",
+  "pyyaml>=6.0.5",
 ]
 
 [tool.uv]
